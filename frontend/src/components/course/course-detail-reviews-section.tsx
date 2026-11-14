@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { ReviewCard } from "@/components/review/review-card"
 import { ReviewList } from "@/components/review/review-list"
 import { PaginationComponent } from "@/components/common/pagination"
+import { SectionHeader } from "@/components/common/section-header"
 import { CourseReviewFilters } from "./course-review-filters"
 import { CourseReviewTrendDialog } from "./course-review-trend-dialog"
 import type {
@@ -47,43 +48,40 @@ export function CourseDetailReviewsSection({
   return (
     <section>
       {course.my_review && (
-        <div className="mb-6">
-          <h2 className="mb-3 text-lg font-semibold">我的点评</h2>
+        <div className="mb-8">
+          <SectionHeader title="我的点评" className="mb-3" />
           <div className="border-t">
             <ReviewCard review={course.my_review} />
           </div>
         </div>
       )}
 
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <h2 className="text-lg font-semibold">课程点评</h2>
-          {reviews && (
-            <p className="text-sm text-muted-foreground">
-              共 {reviews.total} 条点评
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <CourseReviewTrendDialog
-            courseID={course.id}
-            courseName={course.name}
-          />
-          {!course.my_review && (
-            <Button asChild size="sm">
-              <Link
-                to="/course/$courseID/review/new"
-                params={{ courseID: String(course.id) }}
-              >
-                <RiAddLine data-icon="inline-start" />
-                写点评
-              </Link>
-            </Button>
-          )}
-        </div>
-      </div>
+      <SectionHeader
+        title="课程点评"
+        meta={reviews ? `共 ${reviews.total} 条` : undefined}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <CourseReviewTrendDialog
+              courseID={course.id}
+              courseName={course.name}
+            />
+            {!course.my_review && (
+              <Button asChild size="sm">
+                <Link
+                  to="/course/$courseID/review/new"
+                  params={{ courseID: String(course.id) }}
+                >
+                  <RiAddLine data-icon="inline-start" />
+                  写点评
+                </Link>
+              </Button>
+            )}
+          </div>
+        }
+        className="mb-4 flex-wrap"
+      />
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4">
         <CourseReviewFilters
           semesters={reviewFilters?.semesters}
           ratings={reviewFilters?.ratings}
@@ -103,8 +101,11 @@ export function CourseDetailReviewsSection({
       <ReviewList
         reviews={listedReviews}
         isLoading={reviewsLoading}
-        emptyText={
-          course.my_review ? "还没有其他点评" : "还没有点评，来抢沙发？"
+        emptyTitle={course.my_review ? "还没有其他点评" : "这门课还没有点评"}
+        emptyDescription={
+          course.my_review
+            ? "你是第一个分享体验的人"
+            : "写一条点评，帮后面的同学了解这门课"
         }
       />
 

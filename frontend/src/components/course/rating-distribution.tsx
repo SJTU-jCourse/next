@@ -1,58 +1,52 @@
-import type { RatingInfoDTO } from "@/api/course"
-import { RiStarFill, RiStarLine } from "@remixicon/react"
 import { Fragment } from "react"
+import { Stars } from "@/components/common/stars"
+import type { RatingInfoDTO } from "@/api/course"
 
 interface RatingDistributionProps {
   rating: RatingInfoDTO
 }
 
+/**
+ * 评分分布。用于课程详情页右栏。
+ *
+ * 均分是这里唯一允许使用大字号的地方——它是整个课程页最重要的单一指标，
+ * 但即便如此也不加粗到 4xl，避免和课程名在视觉权重上打平。
+ */
 export function RatingDistribution({ rating }: RatingDistributionProps) {
   const total = Math.max(rating.count, 1)
-  const filled = Math.round(rating.avg)
-  const stars = Array.from({ length: 5 }, (_, i) => i < filled)
+  const hasRating = rating.count > 0 && rating.avg > 0
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-8 md:flex-col md:items-stretch md:gap-3">
-      <div className="flex items-center justify-center gap-6">
-        <div className="text-3xl font-bold tabular-nums">
-          {rating.avg > 0 ? rating.avg.toFixed(1) : "—"}
-        </div>
-        <div className="flex flex-col items-center gap-1">
-          <div className="flex">
-            {stars.map((on, index) =>
-              on ? (
-                <RiStarFill key={index} className="size-3.5 text-yellow-400" />
-              ) : (
-                <RiStarLine
-                  key={index}
-                  className="size-3.5 text-muted-foreground/40"
-                />
-              )
-            )}
-          </div>
-          <span className="text-center text-sm text-muted-foreground">
+    <div className="space-y-4">
+      <div className="flex items-center gap-4">
+        <span className="text-3xl leading-none font-semibold tabular-nums">
+          {hasRating ? rating.avg.toFixed(1) : "—"}
+        </span>
+        <div className="space-y-1">
+          <Stars value={rating.avg} size="sm" />
+          <p className="text-meta text-muted-foreground tabular-nums">
             {rating.count} 条点评
-          </span>
+          </p>
         </div>
       </div>
 
-      <div className="grid max-w-xs flex-1 grid-cols-[2rem_minmax(0,1fr)_max-content] items-center gap-x-2 gap-y-1.5 text-sm">
+      <div className="grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1.5">
         {[5, 4, 3, 2, 1].map((star) => {
-          const count = rating.distribution[star - 1]
+          const count = rating.distribution[star - 1] ?? 0
           const pct = (count / total) * 100
           return (
             <Fragment key={star}>
-              <span className="w-8 shrink-0 text-muted-foreground">
+              <span className="text-meta text-muted-foreground tabular-nums">
                 {star} 星
               </span>
-              <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+              <div className="h-1.5 min-w-0 overflow-hidden rounded-full bg-muted">
                 <div
-                  className="h-full bg-yellow-400"
+                  className="h-full rounded-full bg-rating"
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <span className="shrink-0 text-right whitespace-nowrap text-muted-foreground tabular-nums">
-                {count} 条点评
+              <span className="w-14 text-right text-meta whitespace-nowrap text-muted-foreground tabular-nums">
+                {count} 条
               </span>
             </Fragment>
           )

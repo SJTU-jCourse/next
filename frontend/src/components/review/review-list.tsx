@@ -1,57 +1,52 @@
 import { ReviewCard } from "./review-card"
-import { Skeleton } from "@/components/ui/skeleton"
+import { ReviewCardSkeleton } from "./review-card-skeleton"
+import { EmptyState } from "@/components/common/empty-state"
+import { ListShell } from "@/components/common/list-shell"
+import { RiChatQuoteLine } from "@remixicon/react"
 import type { ReviewDTO } from "@/api/review"
 
 interface ReviewListProps {
   reviews: ReviewDTO[]
   isLoading?: boolean
   showCourse?: boolean
-  emptyText?: string
-}
-
-function ReviewCardSkeleton() {
-  return (
-    <div className="space-y-3 border-b px-4 py-3">
-      <div className="flex gap-2">
-        <Skeleton className="h-4 w-24" />
-        <Skeleton className="h-4 w-12" />
-      </div>
-      <Skeleton className="h-3 w-full" />
-      <Skeleton className="h-3 w-5/6" />
-      <Skeleton className="h-3 w-2/3" />
-    </div>
-  )
+  emptyTitle?: string
+  emptyDescription?: string
+  skeletonCount?: number
 }
 
 export function ReviewList({
   reviews,
   isLoading,
   showCourse,
-  emptyText = "暂无点评",
+  emptyTitle = "这里还没有点评",
+  emptyDescription = "成为第一个分享这门课体验的人",
+  skeletonCount = 4,
 }: ReviewListProps) {
   if (isLoading) {
     return (
-      <div className="border-t">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <ReviewCardSkeleton key={i} />
+      <ListShell>
+        {Array.from({ length: skeletonCount }).map((_, i) => (
+          <ReviewCardSkeleton key={i} showCourse={showCourse} />
         ))}
-      </div>
+      </ListShell>
     )
   }
 
   if (reviews.length === 0) {
     return (
-      <div className="py-12 text-center">
-        <p className="text-sm text-muted-foreground">{emptyText}</p>
-      </div>
+      <EmptyState
+        icon={<RiChatQuoteLine />}
+        title={emptyTitle}
+        description={emptyDescription}
+      />
     )
   }
 
   return (
-    <div className="border-t">
+    <ListShell>
       {reviews.map((review) => (
         <ReviewCard key={review.id} review={review} showCourse={showCourse} />
       ))}
-    </div>
+    </ListShell>
   )
 }

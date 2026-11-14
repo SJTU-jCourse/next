@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router"
-import { RiDeleteBinLine } from "@remixicon/react"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,9 +11,13 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
 import { CourseBadges, CourseSemesterBadge } from "./course-badges"
 import { RatingDisplay } from "./rating-display"
+import { EmptyState } from "@/components/common/empty-state"
+import { listItemPadding } from "@/components/common/list-item-styles"
+import { ListShell } from "@/components/common/list-shell"
+import { RiBookMarkedLine, RiDeleteBinLine } from "@remixicon/react"
+import { cn } from "@/lib/utils"
 import { useDeleteCourseEnrollment } from "@/hooks/use-course"
 import type { CourseEnrollmentDTO } from "@/api/course"
 
@@ -23,12 +26,21 @@ interface CourseEnrollmentListProps {
   isLoading?: boolean
 }
 
+/** 与 `EnrollmentRow` 逐行对齐的骨架屏。 */
 function CourseEnrollmentSkeleton() {
   return (
-    <div className="space-y-2 border-b px-4 py-3">
-      <Skeleton className="h-4 w-32" />
-      <Skeleton className="h-5 w-2/3" />
-      <Skeleton className="h-4 w-44" />
+    <div className={listItemPadding}>
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="h-3 w-32 animate-pulse rounded bg-muted" />
+          <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+          <div className="h-5 w-40 animate-pulse rounded-sm bg-muted" />
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <div className="h-3 w-14 animate-pulse rounded bg-muted" />
+          <div className="h-3 w-10 animate-pulse rounded bg-muted" />
+        </div>
+      </div>
     </div>
   )
 }
@@ -41,96 +53,97 @@ export function CourseEnrollmentList({
 
   if (isLoading) {
     return (
-      <div className="border-t">
+      <ListShell>
         {Array.from({ length: 6 }).map((_, i) => (
           <CourseEnrollmentSkeleton key={i} />
         ))}
-      </div>
+      </ListShell>
     )
   }
 
   if (enrollments.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-center">
-        <p className="text-muted-foreground">暂无选课记录</p>
-      </div>
+      <EmptyState
+        icon={<RiBookMarkedLine />}
+        title="还没有选课记录"
+        description="点「同步课表」可以用 jAccount 导入本学期的选课"
+      />
     )
   }
 
   return (
-    <div className="border-t">
+    <ListShell>
       {enrollments.map((enrollment) => {
         const course = enrollment.course
         return (
           <div
             key={enrollment.id}
-            className="flex items-center gap-3 border-b px-4 py-3 transition-colors hover:bg-muted/40"
+            className={cn("group flex items-center gap-3", listItemPadding)}
           >
             <Link
               to="/course/$courseID"
               params={{ courseID: String(course.id) }}
-              className="min-w-0 flex-1 space-y-2 rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="min-w-0 flex-1 space-y-1.5 rounded-sm focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
-              <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-                <span className="shrink-0 font-mono">{course.code}</span>
-                <span className="min-w-0 wrap-break-word">
+              <div className="flex min-w-0 items-baseline gap-2 text-meta text-muted-foreground">
+                <span className="shrink-0 font-mono tabular-nums">
+                  {course.code}
+                </span>
+                <span className="min-w-0 truncate">
                   {course.main_teacher.name}
                 </span>
               </div>
-              <div className="leading-tight font-semibold wrap-break-word whitespace-normal">
+              <div className="text-item-title wrap-break-word transition-colors group-hover:text-primary">
                 {course.name}
               </div>
-              <div className="text-sm text-muted-foreground">
-                {course.department}
-              </div>
-              <div className="flex flex-wrap items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <CourseSemesterBadge semester={enrollment.semester} />
                 <CourseBadges
                   credit={course.credit}
                   language={course.language}
                   categories={course.categories}
                   categoryLimit={2}
-                  className="gap-1"
                 />
               </div>
             </Link>
-            <div className="shrink-0 self-center">
-              <RatingDisplay rating={course.rating} size="sm" />
-            </div>
-            <div className="flex shrink-0 flex-col items-end gap-2 self-center">
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="hover:bg-destructive/10 hover:text-destructive focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:hover:bg-destructive/20"
-                    aria-label="删除选课记录"
+            <RatingDisplay
+              rating={course.rating}
+              layout="stack"
+              className="shrink-0"
+            />
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100"
+                  aria-label={`删除 ${course.name} 的选课记录`}
+                >
+                  <RiDeleteBinLine />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent size="sm">
+                <AlertDialogHeader>
+                  <AlertDialogTitle>删除选课记录</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    将删除 {course.name} {enrollment.semester}{" "}
+                    的选课记录。这与课程本身和他人点评无关。
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>取消</AlertDialogCancel>
+                  <AlertDialogAction
+                    variant="destructive"
+                    onClick={() => deleteMutation.mutate(enrollment.id)}
                   >
-                    <RiDeleteBinLine />
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent size="sm">
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>删除选课记录</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      删除 {course.name} {enrollment.semester} 的选课记录。
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>取消</AlertDialogCancel>
-                    <AlertDialogAction
-                      variant="destructive"
-                      onClick={() => deleteMutation.mutate(enrollment.id)}
-                    >
-                      删除
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </div>
+                    删除
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         )
       })}
-    </div>
+    </ListShell>
   )
 }

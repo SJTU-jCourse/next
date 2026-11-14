@@ -20,6 +20,7 @@ import { CourseEnrollmentList } from "@/components/course/course-enrollment-list
 import { CourseEnrollmentSyncDialog } from "@/components/course/course-enrollment-sync-dialog"
 import { CourseNotificationDeleteAction } from "@/components/course/course-notification-delete-action"
 import { PaginationComponent } from "@/components/common/pagination"
+import { PageHeader } from "@/components/common/page-header"
 import { PageShell } from "@/components/layout/page-shell"
 import { PageTitle } from "@/components/common/page-title"
 import { useAuth } from "@/contexts/auth-context"
@@ -212,22 +213,21 @@ export function UserCoursesPage() {
     <>
       <PageTitle>我的课程</PageTitle>
       <PageShell>
-        <div className="space-y-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h1 className="text-2xl font-bold">我的课程</h1>
-              <p className="mt-1 text-sm text-muted-foreground">
-                查看选课记录、已关注和已屏蔽的课程
-              </p>
-            </div>
+        <PageHeader
+          title="我的课程"
+          description="选课记录、已关注和已屏蔽的课程都在这里"
+          actions={
             <Button asChild size="sm" variant="outline">
               <Link to="/review/followed">
                 <RiMessage3Line data-icon="inline-start" />
                 关注动态
               </Link>
             </Button>
-          </div>
+          }
+          className="mb-6"
+        />
 
+        <div className="space-y-5">
           <Tabs value={view} onValueChange={handleViewChange}>
             <TabsList>
               <TabsTrigger value="enrolled">选课记录</TabsTrigger>
@@ -237,7 +237,7 @@ export function UserCoursesPage() {
           </Tabs>
 
           {view === "enrolled" && user && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Select
                 value={activeSemester ?? ALL}
                 onValueChange={handleSemesterChange}
@@ -254,36 +254,6 @@ export function UserCoursesPage() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-          )}
-
-          {syncMessage && view === "enrolled" && user && (
-            <p className="text-sm text-muted-foreground">{syncMessage}</p>
-          )}
-
-          <CourseEnrollmentSyncDialog
-            open={syncOpen}
-            onOpenChange={setSyncOpen}
-            semester={syncSemester}
-            semesters={syncSemesters}
-            onSemesterChange={setSyncSemester}
-            onStartSync={handleStartSync}
-          />
-
-          {!authLoading && !user && (
-            <div className="py-12 text-center">
-              <p className="text-muted-foreground">登录后可以查看我的课程</p>
-              <Button asChild variant="link" className="mt-2">
-                <Link to="/login">登录</Link>
-              </Button>
-            </div>
-          )}
-
-          {user && view === "enrolled" && enrolledCourses.data && (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-muted-foreground">
-                {title}共 {filteredEnrollments.length} 条
-              </p>
               <Button
                 type="button"
                 size="sm"
@@ -297,8 +267,39 @@ export function UserCoursesPage() {
             </div>
           )}
 
+          {syncMessage && view === "enrolled" && user && (
+            <p className="text-meta text-muted-foreground">{syncMessage}</p>
+          )}
+
+          <CourseEnrollmentSyncDialog
+            open={syncOpen}
+            onOpenChange={setSyncOpen}
+            semester={syncSemester}
+            semesters={syncSemesters}
+            onSemesterChange={setSyncSemester}
+            onStartSync={handleStartSync}
+          />
+
+          {!authLoading && !user && (
+            <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+              <p className="text-item-title font-medium">登录后查看我的课程</p>
+              <p className="mt-1 text-meta text-muted-foreground">
+                登录后可以同步 jAccount 课表，并管理关注与屏蔽
+              </p>
+              <Button asChild className="mt-4">
+                <Link to="/login">去登录</Link>
+              </Button>
+            </div>
+          )}
+
+          {user && view === "enrolled" && enrolledCourses.data && (
+            <p className="text-meta text-muted-foreground tabular-nums">
+              {title}共 {filteredEnrollments.length} 条
+            </p>
+          )}
+
           {user && view !== "enrolled" && activeCourseQuery.data && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-meta text-muted-foreground tabular-nums">
               {title}共 {activeCourseQuery.data.total} 条
             </p>
           )}
@@ -324,6 +325,16 @@ export function UserCoursesPage() {
                   : ignoredCourses.isLoading)
               }
               renderAction={renderNotificationDeleteAction}
+              emptyTitle={
+                view === "followed"
+                  ? "还没有关注任何课程"
+                  : "还没有屏蔽任何课程"
+              }
+              emptyDescription={
+                view === "followed"
+                  ? "在课程页把关心的课标为「关注」，新课和点评会出现在这里"
+                  : "屏蔽的课程不会出现在最新点评和搜索结果里"
+              }
             />
           )}
 
@@ -331,7 +342,7 @@ export function UserCoursesPage() {
             view !== "enrolled" &&
             activeCourseQuery.data &&
             activeCourseQuery.data.total > 0 && (
-              <div className="flex justify-center pt-4">
+              <div className="flex justify-center pt-6">
                 <PaginationComponent
                   page={activeCourseQuery.data.page}
                   pageSize={activeCourseQuery.data.page_size}

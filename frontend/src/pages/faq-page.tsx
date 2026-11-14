@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/common/page-header"
 import { PageShell } from "@/components/layout/page-shell"
 import { PageTitle } from "@/components/common/page-title"
 import { brand } from "@/config/brand"
@@ -8,17 +9,15 @@ export function FaqPage() {
       <PageTitle>常见问题</PageTitle>
       <PageShell>
         <div className="space-y-6">
-          <div>
-            <h1 className="text-2xl font-bold">常见问题</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              关于点评撰写、社区内容、隐私和联系方式的常见说明。
-            </p>
-          </div>
+          <PageHeader
+            title="常见问题"
+            description="关于点评撰写、社区内容、隐私和联系方式的说明"
+          />
 
-          <div className="divide-y rounded-lg border bg-card">
+          <div className="divide-y rounded-lg border">
             <section className="space-y-3 p-4">
-              <h2 className="font-medium">我该点评哪些课程？写什么？</h2>
-              <div className="space-y-2 text-sm leading-7 text-muted-foreground">
+              <h2 className="text-item-title">我该点评哪些课程？写什么？</h2>
+              <div className="space-y-2 text-body leading-7 text-muted-foreground">
                 <p>
                   所有的课程。但如果你想帮忙，最好的是那些还没有点评的课程和老师。请不要吝啬你的好评，也不要害怕说坏话。
                 </p>
@@ -43,10 +42,10 @@ export function FaqPage() {
             </section>
 
             <section className="space-y-3 p-4">
-              <h2 className="font-medium">
+              <h2 className="text-item-title">
                 选课社区是用来找到“水课”的吗？这是否会伤害教学质量？
               </h2>
-              <div className="space-y-2 text-sm leading-7 text-muted-foreground">
+              <div className="space-y-2 text-body leading-7 text-muted-foreground">
                 <p>
                   这不是社区的主题。我们希望的是提供完全信息，方便同学们了解这门课的风格、考核标准与历史，而不是哪些课容易满绩。
                 </p>
@@ -58,10 +57,10 @@ export function FaqPage() {
             </section>
 
             <section className="space-y-3 p-4">
-              <h2 className="font-medium">
+              <h2 className="text-item-title">
                 我喜欢看 1-5 星评分的数据，不喜欢看字。
               </h2>
-              <div className="space-y-2 text-sm leading-7 text-muted-foreground">
+              <div className="space-y-2 text-body leading-7 text-muted-foreground">
                 <p>
                   数据本身是个伪命题。每个同学对于一门课是否推荐、工作量是否大的判断标准不一样，用数字衡量看似很客观，实际上主观得很。
                 </p>
@@ -76,10 +75,10 @@ export function FaqPage() {
             </section>
 
             <section className="space-y-3 p-4">
-              <h2 className="font-medium">
+              <h2 className="text-item-title">
                 请特别注意，“数据”会给人错误的信心
               </h2>
-              <div className="space-y-2 text-sm leading-7 text-muted-foreground">
+              <div className="space-y-2 text-body leading-7 text-muted-foreground">
                 <p>
                   我们通常喜欢相信数字。但请注意，社区上的数字是完全人造的。点评中填写的成绩是自由填写的，从而不一定真实、准确或者有任何参考意义。
                 </p>
@@ -90,17 +89,17 @@ export function FaqPage() {
             </section>
 
             <section className="space-y-3 p-4">
-              <h2 className="font-medium">选课社区由谁来管理？</h2>
-              <p className="text-sm leading-7 text-muted-foreground">
+              <h2 className="text-item-title">选课社区由谁来管理？</h2>
+              <p className="text-body leading-7 text-muted-foreground">
                 上海交通大学在校（或/与曾经在校）生，包括创始者和一些其他合作人。我们会确保此站的管理员中至少有一人为目前的在校生。
               </p>
             </section>
 
             <section className="space-y-3 p-4">
-              <h2 className="font-medium">
+              <h2 className="text-item-title">
                 我会因为在这里发表点评而被约谈吗？
               </h2>
-              <div className="space-y-2 text-sm leading-7 text-muted-foreground">
+              <div className="space-y-2 text-body leading-7 text-muted-foreground">
                 <p>
                   尽管我们使用 jAccount
                   注册和登录（用于避免刷赞），但数据库里只存放了其哈希值。
@@ -118,8 +117,8 @@ export function FaqPage() {
             </section>
 
             <section className="space-y-3 p-4">
-              <h2 className="font-medium">网站上的内容是否受管理？</h2>
-              <div className="space-y-2 text-sm leading-7 text-muted-foreground">
+              <h2 className="text-item-title">网站上的内容是否受管理？</h2>
+              <div className="space-y-2 text-body leading-7 text-muted-foreground">
                 <p>
                   秉承着完全信息原则，我们不修改网站上的课程点评，也不评价内容的真实性。
                 </p>
@@ -149,31 +148,31 @@ export function FaqPage() {
             </section>
 
             <section className="space-y-3 p-4">
-              <h2 className="font-medium">如何界定社区内容的版权问题？</h2>
-              <div className="space-y-2 text-sm leading-7 text-muted-foreground">
+              <h2 className="text-item-title">如何界定社区内容的版权问题？</h2>
+              <div className="space-y-2 text-body leading-7 text-muted-foreground">
                 <p>
-                  向选课社区提交点评时，您同意向社区提供对您提交的点评内容的永久、不可撤回、非独占、全球有效无限制的许可。您依然享有您提交的内容的全部版权。
+                  向选课社区提交点评时，你同意向社区提供对你提交的点评内容的永久、不可撤回、非独占、全球有效无限制的许可。你依然享有你提交的内容的全部版权。
                 </p>
                 <p>
                   任何人（除了原始所有权人）不得在未经社区许可的条件下，转载社区内容（包括全部或部分内容）。
                 </p>
                 <p>
-                  您在提交点评时，授权社区以一切法律、技术途径代理保护您所提交的内容的版权，包括但不限于向任何未经许可的转载媒介进行起诉和发送
+                  你在提交点评时，授权社区以一切法律、技术途径代理保护你所提交的内容的版权，包括但不限于向任何未经许可的转载媒介进行起诉和发送
                   DMCA 请求。
                 </p>
               </div>
             </section>
 
             <section className="space-y-3 p-4">
-              <h2 className="font-medium">选课社区收集我的多少信息？</h2>
-              <p className="text-sm leading-7 text-muted-foreground">
+              <h2 className="text-item-title">选课社区收集我的多少信息？</h2>
+              <p className="text-body leading-7 text-muted-foreground">
                 请参考关于中“隐私”一节。
               </p>
             </section>
 
             <section className="space-y-3 p-4">
-              <h2 className="font-medium">如何联系你们？</h2>
-              <p className="text-sm leading-7 text-muted-foreground">
+              <h2 className="text-item-title">如何联系你们？</h2>
+              <p className="text-body leading-7 text-muted-foreground">
                 请通过反馈或者邮件{" "}
                 <a
                   href={`mailto:${brand.feedbackEmail}`}
@@ -186,20 +185,20 @@ export function FaqPage() {
             </section>
 
             <section className="space-y-3 p-4">
-              <h2 className="font-medium">我是课程老师……</h2>
-              <div className="space-y-2 text-sm leading-7 text-muted-foreground">
+              <h2 className="text-item-title">我是课程老师……</h2>
+              <div className="space-y-2 text-body leading-7 text-muted-foreground">
                 <p>
                   <span className="font-medium text-foreground">
                     我希望回复某一个关于我的点评。
                   </span>
-                  感谢您的重视，我们随时欢迎老师也参与选课社区。请使用学校邮箱发信到{" "}
+                  感谢你的重视，我们随时欢迎老师也参与选课社区。请使用学校邮箱发信到{" "}
                   <a
                     href={`mailto:${brand.feedbackEmail}`}
                     className="font-medium text-primary hover:underline"
                   >
                     {brand.feedbackEmail}
                   </a>
-                  ，并提供希望回复的点评和您的回复。确认身份后我们可以将您的回复与点评一起呈现。
+                  ，并提供希望回复的点评和你的回复。确认身份后我们可以将你的回复与点评一起呈现。
                 </p>
                 <p>
                   <span className="font-medium text-foreground">
@@ -212,7 +211,7 @@ export function FaqPage() {
                   >
                     {brand.feedbackEmail}
                   </a>
-                  ，并提供相关点评和澄清内容。我们希望能够协助您澄清。
+                  ，并提供相关点评和澄清内容。我们希望能够协助你澄清。
                 </p>
               </div>
             </section>

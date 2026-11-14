@@ -31,7 +31,7 @@ function OptionLabel({ label, count }: { label: string; count: number }) {
   return (
     <span className="flex min-w-0 items-center gap-1">
       <span className="truncate">{label}</span>
-      <span className="shrink-0 text-sm text-muted-foreground">
+      <span className="shrink-0 text-meta text-muted-foreground">
         （{count} 条点评）
       </span>
     </span>
@@ -89,7 +89,7 @@ export function CourseReviewFilters({
       )}
 
       <div className="flex items-center gap-1">
-        <span className="px-1 text-sm text-muted-foreground">排序</span>
+        <span className="px-1 text-meta text-muted-foreground">排序</span>
         <Tabs
           value={value.orderBy}
           onValueChange={(orderBy) =>

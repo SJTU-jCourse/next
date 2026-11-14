@@ -5,6 +5,8 @@ import { AdminUsersTab } from "@/components/admin/admin-users-tab"
 import { AnnouncementsTab } from "@/components/admin/announcements-tab"
 import { SystemApiKeysTab } from "@/components/admin/system-api-keys-tab"
 import { SystemSettingsTab } from "@/components/admin/system-settings-tab"
+import { PageHeader } from "@/components/common/page-header"
+import { EmptyState } from "@/components/common/empty-state"
 import { PageTitle } from "@/components/common/page-title"
 import { PageShell } from "@/components/layout/page-shell"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -46,9 +48,10 @@ export function UserAdminPage() {
       <>
         <PageTitle>管理</PageTitle>
         <PageShell>
-          <p className="py-12 text-center text-muted-foreground">
-            需要管理员权限
-          </p>
+          <EmptyState
+            title="需要管理员权限"
+            description="这个页面只对站点管理员开放"
+          />
         </PageShell>
       </>
     )
@@ -58,50 +61,52 @@ export function UserAdminPage() {
     <>
       <PageTitle>管理</PageTitle>
       <PageShell>
-        <div className="space-y-6">
-          <h1 className="text-2xl font-semibold">管理</h1>
+        <PageHeader
+          title="管理"
+          description="用户、内容与站点配置"
+          className="mb-6"
+        />
 
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="w-full justify-start overflow-x-auto sm:w-fit">
-              <TabsTrigger value="user">用户查询</TabsTrigger>
-              <TabsTrigger value="admin">管理员查询</TabsTrigger>
-              <TabsTrigger value="system-api-key">系统 API Key</TabsTrigger>
-              <TabsTrigger value="system-settings">系统设置</TabsTrigger>
-              <TabsTrigger value="announcement">公告</TabsTrigger>
-              <TabsTrigger value="audit-log">审计日志</TabsTrigger>
-            </TabsList>
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="w-full justify-start overflow-x-auto sm:w-fit">
+            <TabsTrigger value="user">用户查询</TabsTrigger>
+            <TabsTrigger value="admin">管理员查询</TabsTrigger>
+            <TabsTrigger value="system-api-key">系统 API Key</TabsTrigger>
+            <TabsTrigger value="system-settings">系统设置</TabsTrigger>
+            <TabsTrigger value="announcement">公告</TabsTrigger>
+            <TabsTrigger value="audit-log">审计日志</TabsTrigger>
+          </TabsList>
 
-            <TabsContent value="user" className="space-y-6">
-              <AdminUserQueryTab
-                currentUserID={user.id}
-                currentUserIsSuperAdmin={user.is_super_admin()}
-              />
-            </TabsContent>
+          <TabsContent value="user" className="space-y-6">
+            <AdminUserQueryTab
+              currentUserID={user.id}
+              currentUserIsSuperAdmin={user.is_super_admin()}
+            />
+          </TabsContent>
 
-            <TabsContent value="admin" className="space-y-3">
-              <AdminUsersTab
-                currentUserID={user.id}
-                currentUserIsSuperAdmin={user.is_super_admin()}
-              />
-            </TabsContent>
+          <TabsContent value="admin" className="space-y-3">
+            <AdminUsersTab
+              currentUserID={user.id}
+              currentUserIsSuperAdmin={user.is_super_admin()}
+            />
+          </TabsContent>
 
-            <TabsContent value="system-api-key" className="space-y-4">
-              <SystemApiKeysTab />
-            </TabsContent>
+          <TabsContent value="system-api-key" className="space-y-4">
+            <SystemApiKeysTab />
+          </TabsContent>
 
-            <TabsContent value="system-settings" className="space-y-4">
-              <SystemSettingsTab />
-            </TabsContent>
+          <TabsContent value="system-settings" className="space-y-4">
+            <SystemSettingsTab />
+          </TabsContent>
 
-            <TabsContent value="announcement" className="space-y-4">
-              <AnnouncementsTab />
-            </TabsContent>
+          <TabsContent value="announcement" className="space-y-4">
+            <AnnouncementsTab />
+          </TabsContent>
 
-            <TabsContent value="audit-log" className="space-y-4">
-              <AuditLogsTab />
-            </TabsContent>
-          </Tabs>
-        </div>
+          <TabsContent value="audit-log" className="space-y-4">
+            <AuditLogsTab />
+          </TabsContent>
+        </Tabs>
       </PageShell>
     </>
   )

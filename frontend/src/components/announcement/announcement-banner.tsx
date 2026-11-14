@@ -58,14 +58,14 @@ export function AnnouncementBanner() {
         return (
           <div
             key={a.id}
-            className="flex items-center gap-3 rounded-md border border-primary/20 bg-primary/5 px-4 py-3 text-sm"
+            className="flex items-center gap-3 rounded-md border border-info/25 bg-info/5 px-4 py-3 text-sm"
           >
-            <RiInformationLine className="size-4 shrink-0 text-muted-foreground" />
+            <RiInformationLine className="size-4 shrink-0 text-info" />
             <div className="min-w-0 flex-1">
-              {title && <p className="font-medium text-primary">{title}</p>}
+              {title && <p className="font-medium text-info">{title}</p>}
               {body && (
                 <p
-                  className={`text-sm whitespace-pre-line ${title ? "mt-1" : ""}`}
+                  className={`text-meta whitespace-pre-line ${title ? "mt-1" : ""}`}
                 >
                   {body}
                 </p>
@@ -75,7 +75,7 @@ export function AnnouncementBanner() {
                   href={linkURL}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-2 inline-flex max-w-full items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                  className="mt-2 inline-flex max-w-full items-center gap-1 text-meta font-medium text-info underline-offset-4 hover:underline"
                 >
                   <span className="truncate">{linkTitle}</span>
                   <RiExternalLinkLine className="size-4 shrink-0" />
@@ -85,10 +85,10 @@ export function AnnouncementBanner() {
             <Button
               type="button"
               variant="ghost"
-              size="icon"
-              className="size-7 shrink-0"
+              size="icon-sm"
+              className="shrink-0"
               onClick={() => dismiss(a.id)}
-              aria-label="dismiss"
+              aria-label="关闭公告"
             >
               <RiCloseLine className="size-4" />
             </Button>

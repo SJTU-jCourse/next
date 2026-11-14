@@ -1,11 +1,22 @@
 import { Link } from "@tanstack/react-router"
 import { PageShell } from "@/components/layout/page-shell"
 import { PageTitle } from "@/components/common/page-title"
+import {
+  SectionHeader,
+  SectionMoreLink,
+} from "@/components/common/section-header"
 import { ReviewList } from "@/components/review/review-list"
 import { HotCourseList } from "@/components/course/hot-course-list"
 import { FollowedCourseList } from "@/components/course/followed-course-list"
 import { useReviews } from "@/hooks/use-review"
 
+/**
+ * 首页。
+ *
+ * 布局意图：左栏是站点的核心资产（最新点评），右栏是索引信息（热门、关注）。
+ * 两栏用一条分隔线划开而不是两张卡片——这是一个"看内容"的页面，
+ * 卡片边框会把它拆成仪表盘。
+ */
 export function HomePage() {
   const { data: reviewsData, isLoading: reviewsLoading } = useReviews({
     page: 1,
@@ -16,47 +27,47 @@ export function HomePage() {
     <>
       <PageTitle />
       <PageShell>
-        <div className="space-y-6 lg:flex lg:gap-8 lg:space-y-0">
-          <div className="min-w-0 flex-1 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">最新点评</h2>
-              <Link
-                to="/review"
-                className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-              >
-                查看更多
-              </Link>
-            </div>
+        <div className="lg:flex lg:gap-8">
+          <section className="min-w-0 flex-1">
+            <SectionHeader
+              title="最新点评"
+              actions={<SectionMoreLink to="/review" />}
+              className="mb-3"
+            />
             <ReviewList
               reviews={reviewsData?.items ?? []}
               isLoading={reviewsLoading}
               showCourse
             />
-          </div>
+          </section>
 
-          <div className="w-full shrink-0 space-y-4 lg:w-2/5 lg:border-l lg:pl-8 xl:w-1/3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">热门课程</h2>
-              <Link
-                to="/course/hot"
-                className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-              >
-                查看更多
-              </Link>
-            </div>
-            <HotCourseList period="week" limit={10} skeletonCount={10} />
+          <div className="mt-8 w-full shrink-0 space-y-8 lg:mt-0 lg:w-80 lg:border-l lg:pl-8 xl:w-96">
+            <section>
+              <SectionHeader
+                title="热门课程"
+                meta="本周"
+                actions={<SectionMoreLink to="/course/hot" />}
+                className="mb-3"
+              />
+              <HotCourseList period="week" limit={10} skeletonCount={10} />
+            </section>
 
-            <div className="flex items-center justify-between pt-2">
-              <h2 className="text-lg font-semibold">已关注课程</h2>
-              <Link
-                to="/course/mine"
-                search={{ type: "followed" }}
-                className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-              >
-                查看更多
-              </Link>
-            </div>
-            <FollowedCourseList limit={10} skeletonCount={10} />
+            <section>
+              <SectionHeader
+                title="已关注课程"
+                actions={
+                  <Link
+                    to="/course/mine"
+                    search={{ type: "followed" }}
+                    className="text-meta text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    查看更多
+                  </Link>
+                }
+                className="mb-3"
+              />
+              <FollowedCourseList limit={10} skeletonCount={10} />
+            </section>
           </div>
         </div>
       </PageShell>

@@ -90,11 +90,16 @@ cmd/{api,taskworker,importer,migrate_v1}  entrypoints
 
 React 19 + TypeScript strict + Vite. Path alias: `@/` → `src/`.
 
+**Before changing any frontend UI, read `frontend/DESIGN.md` (visual spec) and
+`frontend/CONVENTIONS.md` (code spec). They are binding: they define the color
+tokens, type scale, shared primitives, and the rule that `src/components/ui/` is
+read-only (extend via `className` at the call site, never edit the generated file).**
+
 ```
 src/api/        HTTP client + per-domain modules (auth, course, review, teacher, point, …)
 src/hooks/      TanStack Query hooks (useQuery + useMutation with cache invalidation)
 src/pages/      route components (kebab-case filenames, e.g. course-detail-page.tsx)
-src/components/ feature folders (auth/, course/, review/, teacher/, point/) + ui/ (shadcn primitives)
+src/components/ common/ (shared primitives) + feature folders (auth/, course/, review/, teacher/, point/) + ui/ (shadcn primitives, read-only)
 src/mocks/      MSW handlers + fixtures (opt-in via VITE_ENABLE_MOCKS)
 src/contexts/   React contexts; src/lib/ shared utilities; src/config/ branding + auth config
 ```
@@ -102,9 +107,10 @@ src/contexts/   React contexts; src/lib/ shared utilities; src/config/ branding 
 **Key patterns:**
 - `apiClient<T>()` in `src/api/client.ts` wraps `fetch`: cookies always sent (`credentials: "include"`); for non-GET/HEAD/OPTIONS it pre-fetches `/api/auth/csrf` and attaches `X-CSRF-Token`. Non-2xx responses throw `HttpError`.
 - **TanStack Query for all server state**, with optimistic updates for review voting.
-- **shadcn / Radix UI** in `components/ui/`; Tailwind v4 with CSS-variable theming (light/dark).
+- **shadcn / Radix UI** in `components/ui/`; Tailwind v4 with CSS-variable theming (light/dark). Semantic color tokens (`text-rating`, `text-warning`, `text-info`, `text-success`) live in `src/index.css` — never hard-code Tailwind palette classes outside `components/ui/`.
+- **Shared primitives** in `components/common/`: `PageShell`, `PageHeader`, `SectionHeader`, `EmptyState`, `ListShell`/`listItemPadding`/`listItemInteractiveClasses`, `Stars`, `BackLink`, `FilterSelect`, `PaginationComponent`. Use these instead of re-implementing; extract to `common/` when two places do the same thing.
 - **PWA** via `vite-plugin-pwa` (production builds only): static assets precached; read-only course/teacher/review GETs cached `NetworkFirst` for offline fallback; cached user snapshot allows offline route auth for 7 days; review draft autosave per user/course/review ID. Verify with `pnpm build && pnpm preview` (do not test PWA in `pnpm dev`).
-- **Dev proxy**: Vite forwards `/api` to `http://localhost:8080`. Backend CORS allows `localhost:5173` and `127.0.0.1:5173` by default.
+- **Dev proxy**: Vite forwards `/api` to `https://course.sjtu.plus` (production data; requires login). Backend CORS allows `localhost:5173` and `127.0.0.1:5173` by default.
 
 ## Coding Conventions
 

@@ -215,7 +215,7 @@ export function PasswordResetForm() {
               </>
             )}
           </form.Subscribe>
-          <p className="text-center text-sm text-muted-foreground">
+          <p className="text-center text-meta text-muted-foreground">
             已想起密码？
             <Link to="/login" className="ml-1 text-foreground hover:underline">
               返回登录

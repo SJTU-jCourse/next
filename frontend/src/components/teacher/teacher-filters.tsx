@@ -2,14 +2,6 @@ import { useState } from "react"
 import { getRouteApi, useNavigate } from "@tanstack/react-router"
 import { RiFilterLine } from "@remixicon/react"
 import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import {
   Sheet,
   SheetContent,
@@ -18,12 +10,13 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import type { FilterItem, TeacherFilters as TeacherFiltersDTO } from "@/api/teacher"
+import {
+  ClearFiltersButton,
+  FilterSelect,
+} from "@/components/common/filter-select"
+import type { TeacherFilters as TeacherFiltersDTO } from "@/api/teacher"
 
-const ALL = "__all__"
 const routeApi = getRouteApi("/app/teacher")
-type TeacherSearch = ReturnType<typeof routeApi.useSearch>
-type FilterKey = keyof Pick<TeacherSearch, "department" | "title">
 
 interface TeacherFiltersProps {
   filters: TeacherFiltersDTO
@@ -33,57 +26,40 @@ export function TeacherFilters({ filters }: TeacherFiltersProps) {
   const search = routeApi.useSearch()
   const navigate = useNavigate({ from: "/teacher" })
   const [mobileOpen, setMobileOpen] = useState(false)
+  const hasActiveFilter = Boolean(search.department || search.title)
 
-  function updateFilter(key: FilterKey, value: string | null) {
+  function updateFilter(key: "department" | "title", value: string | null) {
     void navigate({
-      search: (prev) => ({
-        ...prev,
-        [key]: !value || value === ALL ? undefined : value,
-        page: 1,
-      }),
+      search: (prev) => ({ ...prev, [key]: value ?? undefined, page: 1 }),
       resetScroll: false,
     })
   }
 
   const content = (
-    <div className="space-y-6">
-      {filters.departments && (
-        <FilterSelectGroup
-          label="学院"
-          items={filters.departments}
-          paramKey="department"
-          selected={search.department ?? null}
-          onChange={updateFilter}
-        />
-      )}
-
-      {filters.titles && (
-        <FilterSelectGroup
-          label="职称"
-          items={filters.titles}
-          paramKey="title"
-          selected={search.title ?? null}
-          onChange={updateFilter}
-        />
-      )}
-
-      <Button
-        variant="outline"
-        className="w-full"
+    <div className="space-y-5">
+      <FilterSelect
+        label="学院"
+        unit="位"
+        items={filters.departments}
+        selected={search.department ?? null}
+        onChange={(v) => updateFilter("department", v)}
+      />
+      <FilterSelect
+        label="职称"
+        unit="位"
+        items={filters.titles}
+        selected={search.title ?? null}
+        onChange={(v) => updateFilter("title", v)}
+      />
+      <ClearFiltersButton
+        active={hasActiveFilter}
         onClick={() => {
           void navigate({
-            search: {
-              q: search.q,
-              department: undefined,
-              title: undefined,
-              page: 1,
-            },
+            search: { q: search.q, page: 1 },
             resetScroll: false,
           })
         }}
-      >
-        清除筛选
-      </Button>
+      />
     </div>
   )
 
@@ -109,71 +85,5 @@ export function TeacherFilters({ filters }: TeacherFiltersProps) {
         </Sheet>
       </div>
     </>
-  )
-}
-
-interface FilterSelectGroupProps {
-  label: string
-  paramKey: FilterKey
-  items?: FilterItem[]
-  selected: string | null
-  onChange: (key: FilterKey, value: string | null) => void
-}
-
-function FilterSelectGroup({
-  label,
-  paramKey,
-  items,
-  selected,
-  onChange,
-}: FilterSelectGroupProps) {
-  if (!items) return null
-  const selectedItem = selected
-    ? items.find((item) => item.name === selected)
-    : undefined
-  const itemClassName =
-    "px-2 [&>span:first-child]:hidden [&>span:last-child]:min-w-0 [&>span:last-child]:flex-1"
-
-  return (
-    <div className="space-y-3">
-      <Label>{label}</Label>
-      <Select
-        value={selected ?? ALL}
-        onValueChange={(value) => onChange(paramKey, value)}
-      >
-        <SelectTrigger className="w-full [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:flex-1 [&>[data-slot=select-value]]:gap-0 [&>[data-slot=select-value]>span]:w-full">
-          <SelectValue>
-            {selectedItem ? (
-              <FilterOptionLabel item={selectedItem} />
-            ) : (
-              (selected ?? `全部${label}`)
-            )}
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent className="max-w-80">
-          <SelectItem value={ALL} className={itemClassName}>
-            全部{label}
-          </SelectItem>
-          {items.map((item) => (
-            <SelectItem
-              key={item.name}
-              value={item.name}
-              className={itemClassName}
-            >
-              <FilterOptionLabel item={item} />
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  )
-}
-
-function FilterOptionLabel({ item }: { item: FilterItem }) {
-  return (
-    <span className="flex w-full min-w-0 items-center justify-between gap-3">
-      <span className="min-w-0 truncate">{item.name}</span>
-      <span className="shrink-0 text-muted-foreground">{item.count}</span>
-    </span>
   )
 }

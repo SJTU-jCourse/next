@@ -9,8 +9,8 @@ export function CourseModeratorRemark({ course }: { course: CourseDetailDTO }) {
   if (!trimmed) return null
 
   return (
-    <section className="rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-sm">
-      <div className="whitespace-pre-wrap text-foreground/90">{trimmed}</div>
+    <section className="rounded-md border border-info/25 bg-info/5 px-3 py-2">
+      <div className="text-meta whitespace-pre-wrap">{trimmed}</div>
     </section>
   )
 }

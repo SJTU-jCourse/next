@@ -3,6 +3,8 @@ import { getRouteApi, useNavigate } from "@tanstack/react-router"
 import dayjs from "dayjs"
 import { zhCN } from "date-fns/locale"
 import { RiCalendarLine } from "@remixicon/react"
+import { PageHeader } from "@/components/common/page-header"
+import { EmptyState } from "@/components/common/empty-state"
 import { PageShell } from "@/components/layout/page-shell"
 import { PageTitle } from "@/components/common/page-title"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -139,9 +141,10 @@ export function SiteStatsPage() {
       <>
         <PageTitle>站点统计</PageTitle>
         <PageShell>
-          <p className="py-12 text-center text-muted-foreground">
-            需要管理员权限
-          </p>
+          <EmptyState
+            title="需要管理员权限"
+            description="这个页面只对站点管理员开放"
+          />
         </PageShell>
       </>
     )
@@ -151,76 +154,78 @@ export function SiteStatsPage() {
     <>
       <PageTitle>站点统计</PageTitle>
       <PageShell>
-        <div className="space-y-6">
-          <h1 className="text-2xl font-semibold">站点统计</h1>
+        <PageHeader
+          title="站点统计"
+          description="访问、用户与内容增长趋势"
+          className="mb-6"
+        />
 
-          {yLoading ? (
-            <Skeleton className="h-40 w-full" />
-          ) : yesterday ? (
-            <StatsCard stat={yesterday} title="昨日数据" />
-          ) : (
-            <p className="text-sm text-muted-foreground">暂无昨日数据</p>
-          )}
+        {yLoading ? (
+          <Skeleton className="h-40 w-full" />
+        ) : yesterday ? (
+          <StatsCard stat={yesterday} title="昨日数据" />
+        ) : (
+          <p className="text-sm text-muted-foreground">暂无昨日数据</p>
+        )}
 
-          <div className="flex flex-wrap items-end gap-2">
-            <DatePicker
-              id="start-date"
-              label="开始日期"
-              value={startDate}
-              onChange={(value) => updateDateRange({ start_date: value })}
-            />
-            <DatePicker
-              id="end-date"
-              label="结束日期"
-              value={endDate}
-              onChange={(value) => updateDateRange({ end_date: value })}
-            />
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => updateDateRange(getQuickDateRange(30))}
-              >
-                最近30天
+        <div className="flex flex-wrap items-end gap-2">
+          <DatePicker
+            id="start-date"
+            label="开始日期"
+            value={startDate}
+            onChange={(value) => updateDateRange({ start_date: value })}
+          />
+          <DatePicker
+            id="end-date"
+            label="结束日期"
+            value={endDate}
+            onChange={(value) => updateDateRange({ end_date: value })}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => updateDateRange(getQuickDateRange(30))}
+            >
+              最近30天
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => updateDateRange(getQuickDateRange(365))}
+            >
+              最近一年
+            </Button>
+            {(search.start_date || search.end_date) && (
+              <Button variant="ghost" size="sm" onClick={clearDateRange}>
+                重置
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => updateDateRange(getQuickDateRange(365))}
-              >
-                最近一年
-              </Button>
-              {(search.start_date || search.end_date) && (
-                <Button variant="ghost" size="sm" onClick={clearDateRange}>
-                  重置
-                </Button>
-              )}
-            </div>
+            )}
           </div>
-
-          <Tabs defaultValue="chart">
-            <TabsList>
-              <TabsTrigger value="chart">图表</TabsTrigger>
-              <TabsTrigger value="detail">明细</TabsTrigger>
-            </TabsList>
-            <TabsContent value="chart">
-              {dLoading ? (
-                <Skeleton className="h-96 w-full" />
-              ) : daily && daily.length > 0 ? (
-                <DailyStatsChart stats={daily} />
-              ) : (
-                <p className="text-sm text-muted-foreground">暂无统计数据</p>
-              )}
-            </TabsContent>
-            <TabsContent value="detail" className="space-y-4">
-              {dLoading ? (
-                <Skeleton className="h-96 w-full" />
-              ) : daily ? (
-                <DailyStatsTable stats={daily} />
-              ) : null}
-            </TabsContent>
-          </Tabs>
         </div>
+
+        <Tabs defaultValue="chart">
+          <TabsList>
+            <TabsTrigger value="chart">图表</TabsTrigger>
+            <TabsTrigger value="detail">明细</TabsTrigger>
+          </TabsList>
+          <TabsContent value="chart">
+            {dLoading ? (
+              <Skeleton className="h-96 w-full" />
+            ) : daily && daily.length > 0 ? (
+              <DailyStatsChart stats={daily} />
+            ) : (
+              <p className="text-sm text-muted-foreground">暂无统计数据</p>
+            )}
+          </TabsContent>
+          <TabsContent value="detail" className="space-y-4">
+            {dLoading ? (
+              <Skeleton className="h-96 w-full" />
+            ) : daily ? (
+              <DailyStatsTable stats={daily} />
+            ) : null}
+          </TabsContent>
+        </Tabs>
       </PageShell>
     </>
   )

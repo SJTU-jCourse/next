@@ -1,49 +1,47 @@
-import { TeacherCard } from "./teacher-card"
-import { Skeleton } from "@/components/ui/skeleton"
+import { RiUserSearchLine } from "@remixicon/react"
+import { TeacherCard, TeacherCardSkeleton } from "./teacher-card"
+import { EmptyState } from "@/components/common/empty-state"
+import { ListShell } from "@/components/common/list-shell"
 import type { TeacherDTO } from "@/api/teacher"
 
 interface TeacherListProps {
   teachers: TeacherDTO[]
   isLoading?: boolean
+  emptyTitle?: string
+  emptyDescription?: string
 }
 
-function TeacherCardSkeleton() {
-  return (
-    <div className="space-y-2 border-b px-4 py-3">
-      <div className="flex items-center justify-between gap-2">
-        <Skeleton className="h-4 w-16" />
-        <Skeleton className="h-4 w-20" />
-      </div>
-      <Skeleton className="h-5 w-24" />
-      <Skeleton className="h-4 w-40" />
-    </div>
-  )
-}
-
-export function TeacherList({ teachers, isLoading }: TeacherListProps) {
+export function TeacherList({
+  teachers,
+  isLoading,
+  emptyTitle = "没有符合条件的教师",
+  emptyDescription = "试试换个关键词或放宽筛选条件",
+}: TeacherListProps) {
   if (isLoading) {
     return (
-      <div className="border-t">
+      <ListShell>
         {Array.from({ length: 6 }).map((_, i) => (
           <TeacherCardSkeleton key={i} />
         ))}
-      </div>
+      </ListShell>
     )
   }
 
   if (teachers.length === 0) {
     return (
-      <div className="py-12 text-center">
-        <p className="text-sm text-muted-foreground">暂无教师</p>
-      </div>
+      <EmptyState
+        icon={<RiUserSearchLine />}
+        title={emptyTitle}
+        description={emptyDescription}
+      />
     )
   }
 
   return (
-    <div className="border-t">
+    <ListShell>
       {teachers.map((teacher) => (
         <TeacherCard key={teacher.id} teacher={teacher} />
       ))}
-    </div>
+    </ListShell>
   )
 }

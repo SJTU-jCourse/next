@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { PageHeader } from "@/components/common/page-header"
 import { PageShell } from "@/components/layout/page-shell"
 import { PageTitle } from "@/components/common/page-title"
 import { HotCourseList } from "@/components/course/hot-course-list"
@@ -26,37 +27,39 @@ export function HotCoursesPage() {
     <>
       <PageTitle>热门</PageTitle>
       <PageShell>
-        <div className="space-y-6">
-          <div>
-            <h1 className="text-2xl font-bold">热门</h1>
-            <p className="mt-1 text-sm text-muted-foreground">课程热度排行</p>
-          </div>
+        <PageHeader
+          title="热门"
+          description="按浏览与点评热度排序，每周一更新"
+          className="mb-5"
+        />
 
-          <Tabs
-            value={period}
-            onValueChange={(v) => setPeriod(v as "week" | "month")}
-          >
+        <Tabs
+          value={period}
+          onValueChange={(v) => setPeriod(v as "week" | "month")}
+          className="gap-5"
+        >
+          <div className="flex flex-wrap items-baseline gap-3">
             <TabsList>
               <TabsTrigger value="week">本周</TabsTrigger>
               <TabsTrigger value="month">本月</TabsTrigger>
             </TabsList>
-            {periodDescription ? (
-              <p className="mt-3 text-sm text-muted-foreground">
+            {periodDescription && (
+              <p className="text-meta text-muted-foreground">
                 {periodDescription}
               </p>
-            ) : null}
-            <TabsContent value={period}>
-              <HotCourseList
-                period={period}
-                limit={50}
-                skeletonCount={10}
-                data={data}
-                isLoading={isLoading}
-                fetchData={false}
-              />
-            </TabsContent>
-          </Tabs>
-        </div>
+            )}
+          </div>
+          <TabsContent value={period}>
+            <HotCourseList
+              period={period}
+              limit={50}
+              skeletonCount={10}
+              data={data}
+              isLoading={isLoading}
+              fetchData={false}
+            />
+          </TabsContent>
+        </Tabs>
       </PageShell>
     </>
   )

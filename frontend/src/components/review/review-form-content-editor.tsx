@@ -44,10 +44,10 @@ export function ReviewFormContentEditor({
                 )
               }}
               className={cn(
-                "inline-flex h-6 items-center justify-center rounded-4xl border px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+                "inline-flex h-6 items-center justify-center rounded-sm border px-2 text-meta whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
                 selected
-                  ? "border-primary/20 bg-primary/10 text-primary hover:bg-primary/15"
-                  : "border-transparent bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+                  ? "border-primary/25 bg-primary/10 text-primary hover:bg-primary/15"
+                  : "border-border/70 bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
             >
               <span>{label.replace(/：$/, "")}</span>
@@ -57,7 +57,7 @@ export function ReviewFormContentEditor({
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="space-y-1">
-          <p className="text-sm text-muted-foreground">编辑</p>
+          <p className="text-meta text-muted-foreground">编辑</p>
           <Textarea
             id="content"
             placeholder="分享你对这门课程的看法...（支持 Markdown）"
@@ -70,7 +70,7 @@ export function ReviewFormContentEditor({
           />
         </div>
         <div className="space-y-1">
-          <p className="text-sm text-muted-foreground">预览</p>
+          <p className="text-meta text-muted-foreground">预览</p>
           <div className="review-markdown prose prose-sm min-h-40 max-w-none dark:prose-invert">
             {content.trim() ? (
               <SafeMarkdown content={content} />
@@ -80,7 +80,7 @@ export function ReviewFormContentEditor({
           </div>
         </div>
       </div>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-meta text-muted-foreground">
         {content.length} / {CONTENT_MAX_LENGTH} 字，至少 {CONTENT_MIN_LENGTH} 字
       </p>
       {error && (
@@ -99,7 +99,7 @@ export function ReviewFormContentEditor({
           避免滥用缩写、梗、隐喻等让其他读者难以理解的表达方式和内容。避免使用情绪化用语和冒犯性言论。
         </p>
         <p>
-          提交点评表示您同意授权本网站使用点评的内容，并且了解本站的
+          提交点评表示你同意授权本网站使用点评的内容，并且了解本站的
           <Link to="/faq" className="font-medium text-primary hover:underline">
             相关立场
           </Link>

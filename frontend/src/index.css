@@ -88,6 +88,43 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
+
+  /* 语义色：业务代码只准用这几个，禁止硬编码 tailwind 调色板 */
+  --color-rating: var(--rating);
+  --color-rating-muted: var(--rating-muted);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+
+  /* 排版刻度：页面/区块/条目标题只有这三档 */
+  --text-page-title: 1.625rem;
+  --text-page-title--line-height: 1.25;
+  --text-page-title--letter-spacing: -0.02em;
+  --text-page-title--font-weight: 600;
+
+  --text-section-title: 1.0625rem;
+  --text-section-title--line-height: 1.4;
+  --text-section-title--letter-spacing: -0.01em;
+  --text-section-title--font-weight: 600;
+
+  --text-item-title: 1rem;
+  --text-item-title--line-height: 1.45;
+  --text-item-title--font-weight: 500;
+
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.5;
+
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.65;
+
+  /* 版面：全站容器宽度 + 两种阅读宽度 */
+  --container-page: 90rem;
+  /* 长文页（关于、FAQ）用：约 39 个汉字/行 */
+  --container-read: 68ch;
+  /* 列表里的点评正文用：约 50 个汉字/行，既不过长也不留大片空白 */
+  --container-read-loose: 44rem;
+
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -106,16 +143,27 @@
   --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.511 0.096 186.391);
   --primary-foreground: oklch(0.984 0.014 180.72);
-  --secondary: oklch(0.967 0.001 286.375);
+
+  /* 中性色三档必须彼此可辨：secondary(最实) > accent > muted */
+  --secondary: oklch(0.932 0.003 250);
   --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
+  --muted: oklch(0.968 0.003 250);
+  --muted-foreground: oklch(0.52 0.005 250);
+  --accent: oklch(0.945 0.004 250);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
+
+  /* 语义色。全部按 WCAG 校验：文字用途 >= 4.5:1，图形用途 >= 3:1 */
+  --rating: oklch(0.66 0.145 78);
+  --rating-muted: oklch(0.86 0.03 78);
+  --success: oklch(0.5 0.13 155);
+  --warning: oklch(0.55 0.16 48);
+  --warning-soft: oklch(0.965 0.035 78);
+  --info: oklch(0.52 0.13 250);
+
   --chart-1: oklch(0.845 0.143 164.978);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.596 0.145 163.225);
@@ -135,22 +183,32 @@
 .dark {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
+  --card: oklch(0.19 0 0);
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
+  --popover: oklch(0.19 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.437 0.078 188.216);
-  --primary-foreground: oklch(0.984 0.014 180.72);
-  --secondary: oklch(0.274 0.006 286.033);
+  /* 文字用 primary 需要 4.5:1，旧的 0.437 只有 2.6:1 — 这是本次修正的重点 */
+  --primary: oklch(0.72 0.1 186.391);
+  --primary-foreground: oklch(0.18 0.03 190);
+
+  --secondary: oklch(0.3 0 0);
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
+  --muted: oklch(0.23 0 0);
+  --muted-foreground: oklch(0.7 0 0);
+  --accent: oklch(0.27 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
+
+  --rating: oklch(0.8 0.14 80);
+  --rating-muted: oklch(0.4 0.03 80);
+  --success: oklch(0.76 0.15 155);
+  --warning: oklch(0.8 0.12 70);
+  --warning-soft: oklch(0.28 0.05 70);
+  --info: oklch(0.78 0.11 245);
+
   --chart-1: oklch(0.845 0.143 164.978);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.596 0.145 163.225);
@@ -174,7 +232,16 @@
     @apply bg-background text-foreground;
   }
   html {
-    @apply font-sans;
+    @apply font-sans antialiased;
+  }
+  /* 中文正文用略微收紧的字距，避免 Noto Sans SC 在 14px 下读起来发散 */
+  body {
+    text-wrap: pretty;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 }
 

@@ -214,7 +214,7 @@ export function RegisterForm() {
               </>
             )}
           </form.Subscribe>
-          <p className="text-center text-sm text-muted-foreground">
+          <p className="text-center text-meta text-muted-foreground">
             已有账号？
             <Link to="/login" className="ml-1 text-foreground hover:underline">
               登录

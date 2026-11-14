@@ -2,39 +2,43 @@ import type { ReactNode } from "react"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 
-type CourseBadgeKind = "credit" | "language" | "category" | "targetYear"
+/**
+ * 课程元信息徽章。
+ *
+ * 设计约束：这里刻意不给学分/语言/类别/年级分别配不同色相。颜色在点评站里
+ * 应当只承载一种含义（评分高低、操作状态），拿六种色相去装饰四个并列字段，
+ * 读者会自动把它们解读成"有区别的重要性"，而实际上没有。
+ *
+ * 因此：全部用中性徽章，靠文字本身区分。只有「学分」因为直接影响选课决策，
+ * 给一档更实的底色。
+ */
 
-const courseBadgeClasses: Record<CourseBadgeKind, string> = {
-  credit:
-    "border-emerald-200/50 bg-emerald-50/40 text-emerald-700/80 dark:border-emerald-900/40 dark:bg-emerald-950/25 dark:text-emerald-300/80",
-  language:
-    "border-sky-200/50 bg-sky-50/40 text-sky-700/80 dark:border-sky-900/40 dark:bg-sky-950/25 dark:text-sky-300/80",
-  category:
-    "border-amber-200/50 bg-amber-50/40 text-amber-800/75 dark:border-amber-900/40 dark:bg-amber-950/25 dark:text-amber-300/80",
-  targetYear:
-    "border-violet-200/50 bg-violet-50/40 text-violet-800/75 dark:border-violet-900/40 dark:bg-violet-950/25 dark:text-violet-300/80",
+type CourseBadgeTone = "neutral" | "strong"
+
+const courseBadgeTones: Record<CourseBadgeTone, string> = {
+  neutral: "border-border/70 bg-muted/60 text-muted-foreground",
+  strong: "border-transparent bg-secondary text-secondary-foreground",
 }
 
 interface CourseBadgeProps {
-  kind: CourseBadgeKind
   children: ReactNode
+  tone?: CourseBadgeTone
   className?: string
 }
 
-interface CourseBadgesProps {
-  credit: number
-  language?: string
-  categories?: string[]
-  targetYears?: string[]
-  categoryLimit?: number
-  className?: string
-}
-
-export function CourseBadge({ kind, children, className }: CourseBadgeProps) {
+export function CourseBadge({
+  children,
+  tone = "neutral",
+  className,
+}: CourseBadgeProps) {
   return (
     <Badge
       variant="outline"
-      className={cn(courseBadgeClasses[kind], className)}
+      className={cn(
+        "rounded-sm font-normal",
+        courseBadgeTones[tone],
+        className
+      )}
     >
       {children}
     </Badge>
@@ -46,18 +50,28 @@ interface CourseSemesterBadgeProps {
   className?: string
 }
 
+/**
+ * 学期徽章。学期是一串技术格式的编号（2025-2026-1），用等宽字体帮读者
+ * 对齐比较，视觉上比正文更"弱"——它是参考信息，不是标题。
+ */
 export function CourseSemesterBadge({
   semester,
   className,
 }: CourseSemesterBadgeProps) {
   return (
-    <CourseBadge
-      kind="targetYear"
-      className={cn("font-mono font-medium", className)}
-    >
+    <CourseBadge className={cn("font-mono tabular-nums", className)}>
       {semester}
     </CourseBadge>
   )
+}
+
+interface CourseBadgesProps {
+  credit: number
+  language?: string
+  categories?: string[]
+  targetYears?: string[]
+  categoryLimit?: number
+  className?: string
 }
 
 export function CourseBadges({
@@ -75,19 +89,13 @@ export function CourseBadges({
 
   return (
     <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
-      <CourseBadge kind="credit">{credit} 学分</CourseBadge>
-      {language && language.trim() && (
-        <CourseBadge kind="language">{language}</CourseBadge>
-      )}
+      <CourseBadge tone="strong">{credit} 学分</CourseBadge>
+      {language && language.trim() && <CourseBadge>{language}</CourseBadge>}
       {visibleCategories?.map((category) => (
-        <CourseBadge key={category} kind="category">
-          {category}
-        </CourseBadge>
+        <CourseBadge key={category}>{category}</CourseBadge>
       ))}
       {targetYears?.map((targetYear) => (
-        <CourseBadge key={targetYear} kind="targetYear">
-          {targetYear}
-        </CourseBadge>
+        <CourseBadge key={targetYear}>{targetYear}</CourseBadge>
       ))}
     </div>
   )

@@ -1,5 +1,7 @@
 import { useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { EmptyState } from "@/components/common/empty-state"
+import { PageHeader } from "@/components/common/page-header"
+import { SectionHeader } from "@/components/common/section-header"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PageShell } from "@/components/layout/page-shell"
 import { PageTitle } from "@/components/common/page-title"
@@ -21,7 +23,11 @@ export function UserPointsPage() {
       <>
         <PageTitle>我的积分</PageTitle>
         <PageShell>
-          <p className="py-12 text-center text-muted-foreground">请先登录</p>
+          <PageHeader title="我的积分" className="mb-6" />
+          <EmptyState
+            title="登录后查看积分"
+            description="发表点评和被点赞都能积累积分"
+          />
         </PageShell>
       </>
     )
@@ -31,49 +37,48 @@ export function UserPointsPage() {
     <>
       <PageTitle>我的积分</PageTitle>
       <PageShell>
-        <div className="space-y-6">
-          <div className="space-y-2">
-            <h1 className="text-2xl font-semibold">我的积分</h1>
-            <p className="text-sm text-muted-foreground">
-              积分可在合作网站兑换使用，目前支持
+        <PageHeader
+          title="我的积分"
+          description={
+            <>
+              积分可在合作网站兑换使用，目前支持{" "}
               <a
                 href="https://share.dyweb.sjtu.cn"
                 target="_blank"
                 rel="noreferrer"
-                className="font-medium text-foreground underline underline-offset-4"
+                className="text-foreground underline underline-offset-4 transition-colors hover:text-primary"
               >
                 传承·交大
               </a>
               。
+            </>
+          }
+          className="mb-6"
+        />
+
+        <div className="mb-8 border-y bg-accent/40 px-4 py-5">
+          <p className="text-meta text-muted-foreground">当前积分</p>
+          {isLoading ? (
+            <Skeleton className="mt-1.5 h-8 w-20" />
+          ) : (
+            <p className="mt-1 text-3xl leading-none font-semibold tabular-nums">
+              {data?.total ?? 0}
             </p>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>我的积分</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <Skeleton className="h-8 w-24" />
-              ) : (
-                <span className="text-3xl font-bold">{data?.total ?? 0}</span>
-              )}
-            </CardContent>
-          </Card>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold">积分记录</h2>
-            {isLoading ? (
-              <div className="space-y-3">
-                {[...Array(5)].map((_, i) => (
-                  <Skeleton key={i} className="h-14 w-full" />
-                ))}
-              </div>
-            ) : (
-              <PointRecordList records={data?.records.items ?? []} />
-            )}
-          </section>
+          )}
         </div>
+
+        <section>
+          <SectionHeader title="积分记录" className="mb-3" />
+          {isLoading ? (
+            <div className="space-y-2">
+              {[...Array(5)].map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          ) : (
+            <PointRecordList records={data?.records.items ?? []} />
+          )}
+        </section>
       </PageShell>
     </>
   )

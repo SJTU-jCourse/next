@@ -143,7 +143,7 @@ export function LoginForm() {
               </>
             )}
           </form.Subscribe>
-          <p className="text-center text-sm text-muted-foreground">
+          <p className="text-center text-meta text-muted-foreground">
             还没有账号？
             <Link
               to="/register"

@@ -10,10 +10,10 @@ export function SiteFooter() {
   const year = new Date().getFullYear()
 
   return (
-    <footer className="border-t bg-background">
-      <div className="mx-auto flex max-w-360 flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+    <footer className="mt-8 border-t">
+      <div className="mx-auto flex max-w-page flex-col gap-2 px-3 py-6 text-meta text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-4">
         <p>
-          &copy; {year} {brand.name}. 保留所有权利。
+          © {year} {brand.name}
         </p>
         <nav className="flex gap-4" aria-label="页脚导航">
           {footerLinks.map((link) => (

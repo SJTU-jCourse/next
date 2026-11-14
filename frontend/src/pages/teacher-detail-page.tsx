@@ -1,11 +1,14 @@
-import { getRouteApi, Link, useNavigate } from "@tanstack/react-router"
-import { RiArrowLeftLine } from "@remixicon/react"
-import { Button } from "@/components/ui/button"
+import { getRouteApi, useNavigate } from "@tanstack/react-router"
+import { RiBookOpenLine } from "@remixicon/react"
 import { TitleBadge } from "@/components/ui/title-badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { CourseCard } from "@/components/course/course-card"
+import { CourseCard, CourseCardSkeleton } from "@/components/course/course-card"
 import { PaginationComponent } from "@/components/common/pagination"
+import { BackLink } from "@/components/common/back-link"
+import { EmptyState } from "@/components/common/empty-state"
+import { ListShell } from "@/components/common/list-shell"
+import { SectionHeader } from "@/components/common/section-header"
 import { PageShell } from "@/components/layout/page-shell"
 import { PageTitle } from "@/components/common/page-title"
 import { displayTeacherTitle } from "@/lib/utils"
@@ -54,91 +57,70 @@ export function TeacherDetailPage() {
     <>
       <PageTitle>{teacher?.name ?? "教师"}</PageTitle>
       <PageShell>
-        <Button asChild variant="ghost" size="sm" className="mb-4">
-          <Link to="/teacher">
-            <RiArrowLeftLine data-icon="inline-start" />
-            返回教师列表
-          </Link>
-        </Button>
+        <BackLink to="/teacher" label="返回教师列表" />
 
-        <div className="space-y-6">
-          <header className="space-y-3">
+        <div className="space-y-8">
+          <header className="space-y-2">
             {isTeacherLoading ? (
-              <>
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-9 w-40" />
-                <div className="flex gap-2">
-                  <Skeleton className="h-6 w-16" />
-                  <Skeleton className="h-6 w-24" />
-                </div>
-              </>
+              <div className="space-y-2">
+                <Skeleton className="h-7 w-40" />
+                <Skeleton className="h-4 w-56" />
+              </div>
             ) : teacher ? (
               <>
-                <div className="flex flex-wrap items-center gap-1.5 font-mono text-sm text-muted-foreground">
-                  <span>{teacher.code}</span>
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <h1 className="text-page-title">{teacher.name}</h1>
                   {teacherTitle && <TitleBadge>{teacherTitle}</TitleBadge>}
                 </div>
-                <h1 className="text-3xl font-bold">{teacher.name}</h1>
-                {teacher.department && (
-                  <div className="text-sm text-muted-foreground">
-                    {teacher.department}
-                  </div>
-                )}
+                <p className="flex flex-wrap items-center gap-2 text-meta text-muted-foreground">
+                  <span className="font-mono tabular-nums">{teacher.code}</span>
+                  {teacher.department && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>{teacher.department}</span>
+                    </>
+                  )}
+                </p>
               </>
             ) : (
               <>
-                <div className="font-mono text-sm text-muted-foreground">
-                  #{id}
-                </div>
-                <h1 className="text-3xl font-bold">教师不存在</h1>
+                <h1 className="text-page-title">这位教师还没有记录</h1>
+                <p className="text-meta text-muted-foreground">
+                  工号 {id} 可能已经变更或被合并到其他教师条目
+                </p>
               </>
             )}
           </header>
 
           <section>
-            <div className="mb-3 space-y-3">
-              <div className="flex items-baseline justify-between">
-                <h2 className="text-lg font-semibold">开设课程</h2>
-                {data && (
-                  <span className="text-sm text-muted-foreground">
-                    共 {data.total} 门
-                  </span>
-                )}
-              </div>
-              <div>
+            <SectionHeader
+              title="开设课程"
+              meta={data ? `共 ${data.total} 门` : undefined}
+              actions={
                 <Tabs value={selectedOrderBy} onValueChange={updateCourseSort}>
                   <TabsList>
                     <TabsTrigger value="rating_score">综合评分</TabsTrigger>
                     <TabsTrigger value="rating_count">点评数量</TabsTrigger>
                   </TabsList>
                 </Tabs>
-              </div>
-            </div>
+              }
+              className="mb-4 flex-wrap"
+            />
 
             {isLoading ? (
-              <div className="border-t">
+              <ListShell>
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="space-y-2 border-b px-4 py-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <Skeleton className="h-3 w-16" />
-                        <Skeleton className="h-4 w-20" />
-                      </div>
-                      <Skeleton className="h-4 w-28" />
-                    </div>
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-4 w-40" />
-                  </div>
+                  <CourseCardSkeleton key={i} />
                 ))}
-              </div>
+              </ListShell>
             ) : data && data.items.length > 0 ? (
               <>
-                <div className="border-t">
+                <ListShell>
                   {data.items.map((course) => (
                     <CourseCard key={course.id} course={course} />
                   ))}
-                </div>
-                <div className="flex justify-center pt-4">
+                </ListShell>
+                <div className="flex justify-center pt-6">
                   <PaginationComponent
                     page={data.page}
                     pageSize={data.page_size}
@@ -148,9 +130,11 @@ export function TeacherDetailPage() {
                 </div>
               </>
             ) : (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                暂无开设课程
-              </p>
+              <EmptyState
+                icon={<RiBookOpenLine />}
+                title="暂无开设课程"
+                description="这位教师当前学期没有可查的课程记录"
+              />
             )}
           </section>
         </div>

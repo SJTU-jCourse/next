@@ -289,7 +289,8 @@ export function AdminUserQueryTab({
               reviews={reviewsQuery.data?.items ?? []}
               isLoading={reviewsQuery.isLoading}
               showCourse
-              emptyText="该用户暂无点评"
+              emptyTitle="该用户还没有发表过点评"
+              emptyDescription="这里的点评会在用户第一次发布后出现"
             />
 
             {reviewsQuery.data && reviewsQuery.data.total > reviewPageSize ? (

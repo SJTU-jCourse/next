@@ -24,6 +24,7 @@ import {
   SheetTitle,
   SheetClose,
 } from "@/components/ui/sheet"
+import { cn } from "@/lib/utils"
 
 type NavLinkItem = {
   to:
@@ -105,13 +106,12 @@ function HeaderSearch() {
           type="button"
           variant="ghost"
           size="icon-sm"
-          className="text-foreground"
+          className="text-muted-foreground hover:text-foreground"
           aria-expanded={open}
           aria-label="搜索"
           data-shortcut-target="site-search"
         >
           <RiSearchLine />
-          <span className="sr-only">搜索</span>
         </Button>
       </PopoverTrigger>
 
@@ -124,7 +124,7 @@ function HeaderSearch() {
           <CommandInput
             autoFocus
             aria-label="搜索关键词"
-            placeholder="搜索..."
+            placeholder="搜索课程、教师或点评…"
             value={query}
             onValueChange={setQuery}
           />
@@ -137,7 +137,7 @@ function HeaderSearch() {
                   value={target.path}
                   onSelect={() => go(target.path)}
                 >
-                  搜索 "{keyword}" {target.label}
+                  在{target.label}中搜索「{keyword}」
                 </CommandItem>
               ))}
             </CommandList>
@@ -187,20 +187,23 @@ export function SiteHeader() {
   }, [activeIndex])
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
-      <div className="mx-auto flex h-14 max-w-360 items-center px-2 sm:px-4">
-        <Link to="/" className="flex items-center gap-2 font-semibold">
-          <span className="text-lg">{brand.name}</span>
+    <header className="sticky top-0 z-50 w-full border-b bg-background/85 backdrop-blur-md supports-backdrop-filter:bg-background/72">
+      <div className="mx-auto flex h-14 max-w-page items-center px-3 sm:px-4">
+        <Link
+          to="/"
+          className="shrink-0 rounded-sm text-[0.9375rem] font-semibold tracking-tight focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          {brand.name}
         </Link>
 
-        {/* Desktop nav */}
+        {/* 桌面导航 */}
         <nav
           ref={navRef}
-          className="relative ml-8 hidden h-full gap-4 text-sm md:flex"
+          className="relative ml-7 hidden h-full gap-1 text-sm md:flex"
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 h-0.5 rounded-full bg-primary transition-[left,width,opacity] duration-200 ease-out dark:bg-primary"
+            className="pointer-events-none absolute bottom-0 h-0.5 rounded-full bg-primary transition-[left,width,opacity] duration-200 ease-out"
             style={navIndicator}
           />
           {visibleNavItems.map((item) => {
@@ -210,11 +213,13 @@ export function SiteHeader() {
                 key={item.to}
                 to={item.to}
                 data-nav-item
-                className={
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex items-center rounded-md px-2.5 transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
                   active
-                    ? "flex items-center font-medium text-primary transition-colors dark:text-primary"
-                    : "flex items-center text-foreground transition-colors hover:text-primary"
-                }
+                    ? "font-medium text-primary"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
               >
                 {item.label}
               </Link>
@@ -222,19 +227,19 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1">
           <HeaderSearch />
 
-          {/* Mobile menu trigger */}
+          {/* 移动端菜单 */}
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon-sm"
-                className="text-foreground md:hidden"
+                className="text-muted-foreground hover:text-foreground md:hidden"
+                aria-label="打开导航菜单"
               >
                 <RiMenuLine />
-                <span className="sr-only">菜单</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="right">
@@ -248,11 +253,13 @@ export function SiteHeader() {
                     <SheetClose asChild key={item.to}>
                       <Link
                         to={item.to}
-                        className={
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "rounded-md px-3 py-2 transition-colors",
                           active
-                            ? "rounded-md bg-primary/10 px-3 py-2 font-medium text-primary dark:bg-primary/18 dark:text-primary"
-                            : "rounded-md px-3 py-2 text-foreground transition-colors hover:bg-accent hover:text-primary"
-                        }
+                            ? "bg-primary/10 font-medium text-primary"
+                            : "text-foreground hover:bg-accent hover:text-foreground"
+                        )}
                       >
                         {item.label}
                       </Link>

@@ -1,7 +1,8 @@
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router"
-import { RiArrowLeftLine } from "@remixicon/react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { BackLink } from "@/components/common/back-link"
+import { EmptyState } from "@/components/common/empty-state"
 import { PageShell } from "@/components/layout/page-shell"
 import { PageTitle } from "@/components/common/page-title"
 import { CourseDetailOverview } from "@/components/course/course-detail-overview"
@@ -100,12 +101,16 @@ export function CourseDetailPage() {
       <>
         <PageTitle>课程</PageTitle>
         <PageShell>
-          <div className="py-16 text-center">
-            <p className="text-muted-foreground">课程不存在</p>
-            <Button asChild variant="link" className="mt-4">
-              <Link to="/course">返回课程列表</Link>
-            </Button>
-          </div>
+          <BackLink to="/course" label="返回课程列表" />
+          <EmptyState
+            title="这门课不存在"
+            description="课程可能已被合并或移除，换个方式搜一下试试"
+            action={
+              <Button asChild variant="outline">
+                <Link to="/course">浏览课程</Link>
+              </Button>
+            }
+          />
         </PageShell>
       </>
     )
@@ -127,22 +132,16 @@ export function CourseDetailPage() {
     <>
       <PageTitle>{course.name}</PageTitle>
       <PageShell>
-        <Button asChild variant="ghost" size="sm" className="mb-4">
-          <Link to="/course">
-            <RiArrowLeftLine data-icon="inline-start" />
-            返回课程列表
-          </Link>
-        </Button>
+        <BackLink to="/course" label="返回课程列表" />
 
         <div
           className={cn(
-            "space-y-6",
-            hasRelatedCourses && "lg:grid lg:grid-cols-3 lg:gap-6 lg:space-y-0"
+            hasRelatedCourses
+              ? "grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]"
+              : "space-y-8"
           )}
         >
-          <div
-            className={cn("space-y-6", hasRelatedCourses && "lg:col-span-2")}
-          >
+          <div className="min-w-0 space-y-8">
             <CourseDetailOverview
               course={course}
               courseSemesters={courseSemesters}
@@ -165,7 +164,11 @@ export function CourseDetailPage() {
             />
           </div>
 
-          {hasRelatedCourses && <RelatedCoursesSidebar course={course} />}
+          {hasRelatedCourses && (
+            <div className="lg:border-l lg:pl-8">
+              <RelatedCoursesSidebar course={course} />
+            </div>
+          )}
         </div>
       </PageShell>
     </>
