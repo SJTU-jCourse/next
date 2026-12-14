@@ -26,6 +26,7 @@ func reviewFindByCountCacheKey(filter review.ReviewFilter) string {
 		filter.Rating,
 		filter.CreatedAfter.UTC().Format(time.RFC3339Nano),
 		filter.WithCourse,
+		filter.ExcludeHidden,
 	))
 }
 
@@ -54,6 +55,7 @@ func courseFindByCountCacheKey(filter course.CourseFilter) string {
 		strings.Join(filter.TargetYears, ","),
 		credit,
 		hasReview,
+		filter.ExcludeHidden,
 	))
 }
 
@@ -65,6 +67,7 @@ func teacherFindByCountCacheKey(filter teacher.TeacherFilter) string {
 		filter.Q,
 		filter.Code,
 		filter.Name,
+		filter.IncludeHidden,
 	))
 }
 

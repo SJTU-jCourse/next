@@ -19,6 +19,9 @@ type TeacherEntity struct {
 
 	LastSemester string `gorm:"column:last_semester"`
 
+	HiddenAt     *time.Time `gorm:"column:hidden_at"`
+	HiddenReason string     `gorm:"column:hidden_reason"`
+
 	CreatedAt time.Time `gorm:"column:created_at"`
 	UpdatedAt time.Time `gorm:"column:updated_at"`
 }
@@ -69,6 +72,8 @@ type CourseEntity struct {
 	SearchVector    string         `gorm:"column:search_vector;type:tsvector;index:,type:gin;<-:false"`
 	LastSemester    string         `gorm:"column:last_semester"`
 	ModeratorRemark string         `gorm:"column:moderator_remark"`
+	HiddenAt        *time.Time     `gorm:"column:hidden_at"`
+	HiddenReason    string         `gorm:"column:hidden_reason"`
 	RatingCount     int            `gorm:"column:rating_count"`
 	RatingAvg       float64        `gorm:"column:rating_avg"`
 	RatingScore     float64        `gorm:"column:rating_score"`

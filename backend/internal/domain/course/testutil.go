@@ -12,6 +12,7 @@ type MockCourseRepository struct {
 	OfferedSemesters map[string]bool
 	Filters          *CourseFilters
 	RatingConfig     RatingScoreConfig
+	HiddenCourses    map[int]string
 
 	OnGet                   func(context.Context, int) (*CourseView, error)
 	OnFindBy                func(context.Context, CourseFilter) ([]CourseView, int64, error)
@@ -19,6 +20,8 @@ type MockCourseRepository struct {
 	OnFindOfferedCourses    func(context.Context, int) ([]OfferedCourseView, error)
 	OnGetFilters            func(context.Context) (*CourseFilters, error)
 	OnUpdateModeratorRemark func(context.Context, int, string) error
+	OnHideCourse            func(context.Context, int, string) error
+	OnUnhideCourse          func(context.Context, int) error
 	OnRefreshRatingScores   func(context.Context, RatingScoreConfig) error
 	OnOfferedCourseExists   func(context.Context, int, string) (bool, error)
 	OnOfferedSemesterExists func(context.Context, string) (bool, error)
@@ -29,6 +32,7 @@ func NewMockCourseRepository() *MockCourseRepository {
 		Courses:          map[int]*CourseView{},
 		OfferedCourses:   map[int]map[string]bool{},
 		OfferedSemesters: map[string]bool{},
+		HiddenCourses:    map[int]string{},
 	}
 }
 
@@ -132,6 +136,24 @@ func (r *MockCourseRepository) UpdateModeratorRemark(ctx context.Context, course
 	return nil
 }
 
+func (r *MockCourseRepository) HideCourse(ctx context.Context, courseID int, reason string) error {
+	if r.OnHideCourse != nil {
+		return r.OnHideCourse(ctx, courseID, reason)
+	}
+	r.ensureMaps()
+	r.HiddenCourses[courseID] = reason
+	return nil
+}
+
+func (r *MockCourseRepository) UnhideCourse(ctx context.Context, courseID int) error {
+	if r.OnUnhideCourse != nil {
+		return r.OnUnhideCourse(ctx, courseID)
+	}
+	r.ensureMaps()
+	delete(r.HiddenCourses, courseID)
+	return nil
+}
+
 func (r *MockCourseRepository) RefreshRatingScores(ctx context.Context, config RatingScoreConfig) error {
 	if r.OnRefreshRatingScores != nil {
 		return r.OnRefreshRatingScores(ctx, config)
@@ -168,6 +190,9 @@ func (r *MockCourseRepository) ensureMaps() {
 	}
 	if r.OfferedSemesters == nil {
 		r.OfferedSemesters = map[string]bool{}
+	}
+	if r.HiddenCourses == nil {
+		r.HiddenCourses = map[int]string{}
 	}
 }
 

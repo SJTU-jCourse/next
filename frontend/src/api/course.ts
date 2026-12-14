@@ -62,6 +62,10 @@ export interface CourseDetailDTO {
   department: string
   last_semester: string
   moderator_remark: string
+  hidden_at?: string | null
+  hidden_reason?: string
+  teacher_hidden_at?: string | null
+  teacher_hidden_reason?: string
   language: string
   target_years?: string[]
   categories?: string[]
@@ -78,6 +82,10 @@ export interface CourseDetailDTO {
 
 export interface UpdateCourseModeratorRemarkCommand {
   moderator_remark: string
+}
+
+export interface HideCourseCommand {
+  reason: string
 }
 
 export interface CourseEnrollmentDTO {
@@ -169,6 +177,22 @@ export function updateCourseModeratorRemark(
   return apiClient(`${BASE_URL}/course/${courseID}/moderator-remark`, {
     method: "PUT",
     body: JSON.stringify(cmd),
+  })
+}
+
+export function hideCourse(
+  courseID: number,
+  cmd: HideCourseCommand
+): Promise<{ message: string }> {
+  return apiClient(`${BASE_URL}/course/${courseID}/hidden`, {
+    method: "PUT",
+    body: JSON.stringify(cmd),
+  })
+}
+
+export function unhideCourse(courseID: number): Promise<{ message: string }> {
+  return apiClient(`${BASE_URL}/course/${courseID}/hidden`, {
+    method: "DELETE",
   })
 }
 

@@ -74,7 +74,7 @@ func NewRouter(container *app.ServiceContainer, conf config.AppConfig) *gin.Engi
 	courseController := controller.NewCourseController(container.CourseQuery, container.CourseCommand)
 	courseEnrollmentController := controller.NewCourseEnrollmentController(container.CourseEnrollmentQuery, container.CourseCommand)
 	courseEnrollmentSyncController := controller.NewCourseEnrollmentSyncController(container.CourseCommand, conf.JAccount)
-	teacherController := controller.NewTeacherController(container.TeacherQuery, container.CourseQuery)
+	teacherController := controller.NewTeacherController(container.TeacherQuery, container.TeacherCommand, container.CourseQuery)
 	pointController := controller.NewPointController(container.PointQuery)
 	accountController := controller.NewAccountController(container.AccountCommand, container.AccountQuery)
 	apiKeyController := controller.NewApiKeyController(container.ApiKeyQuery, container.ApiKeyCommand)
@@ -128,6 +128,8 @@ func NewRouter(container *app.ServiceContainer, conf config.AppConfig) *gin.Engi
 		courseGroup.GET("/:courseID/review", reviewController.ListCourseReviews)
 		courseGroup.POST("/:courseID/notification", courseController.SetNotificationLevel)
 		courseGroup.PUT("/:courseID/moderator-remark", middleware.RequireAdmin(), courseController.UpdateModeratorRemark)
+		courseGroup.PUT("/:courseID/hidden", middleware.RequireAdmin(), courseController.HideCourse)
+		courseGroup.DELETE("/:courseID/hidden", middleware.RequireAdmin(), courseController.UnhideCourse)
 	}
 	teacherGroup := apiGroup.Group("/teacher")
 	{
@@ -135,6 +137,8 @@ func NewRouter(container *app.ServiceContainer, conf config.AppConfig) *gin.Engi
 		teacherGroup.GET("/", teacherController.ListTeachers)
 		teacherGroup.GET("/:teacherID", teacherController.GetTeacher)
 		teacherGroup.GET("/:teacherID/course", teacherController.ListTeacherCourses)
+		teacherGroup.PUT("/:teacherID/hidden", middleware.RequireAdmin(), teacherController.HideTeacher)
+		teacherGroup.DELETE("/:teacherID/hidden", middleware.RequireAdmin(), teacherController.UnhideTeacher)
 	}
 	reviewGroup := apiGroup.Group("/review")
 	{

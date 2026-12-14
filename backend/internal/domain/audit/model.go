@@ -19,11 +19,17 @@ const (
 	ActionReviewUpdate              = "review.update"
 	ActionReviewDelete              = "review.delete"
 	ActionReviewModeratorRemarkEdit = "review.moderator_remark.update"
+	ActionCourseHide                = "course.hide"
+	ActionCourseUnhide              = "course.unhide"
+	ActionTeacherHide               = "teacher.hide"
+	ActionTeacherUnhide             = "teacher.unhide"
 
 	TargetTypeUser           = "user"
 	TargetTypeSystemAPIKey   = "system_api_key"
 	TargetTypeSystemSettings = "system_settings"
 	TargetTypeReview         = "review"
+	TargetTypeCourse         = "course"
+	TargetTypeTeacher        = "teacher"
 )
 
 var ErrInvalidTimeRange = apperr.ErrInvalidAuditTimeRange

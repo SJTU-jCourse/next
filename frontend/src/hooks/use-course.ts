@@ -18,9 +18,12 @@ import {
   listCourseEnrollments,
   deleteCourseEnrollment,
   updateCourseModeratorRemark,
+  hideCourse,
+  unhideCourse,
   type CourseDetailDTO,
   type CourseListFilter,
   type CourseNotificationLevel,
+  type HideCourseCommand,
   type UpdateCourseModeratorRemarkCommand,
 } from "@/api/course"
 import type { ReviewListFilter } from "@/api/review"
@@ -123,6 +126,43 @@ export function useUpdateCourseModeratorRemark() {
     }) => updateCourseModeratorRemark(courseID, cmd),
     onSuccess: (_, { courseID }) => {
       void queryClient.invalidateQueries({ queryKey: ["course", courseID] })
+    },
+  })
+}
+
+function invalidateCourseVisibilityQueries(
+  queryClient: ReturnType<typeof useQueryClient>
+) {
+  void queryClient.invalidateQueries({ queryKey: ["course"] })
+  void queryClient.invalidateQueries({ queryKey: ["courses"] })
+  void queryClient.invalidateQueries({ queryKey: ["course-filters"] })
+  void queryClient.invalidateQueries({ queryKey: ["hot-courses"] })
+  void queryClient.invalidateQueries({ queryKey: ["reviews"] })
+  void queryClient.invalidateQueries({ queryKey: ["teacher-courses"] })
+}
+
+export function useHideCourse() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      courseID,
+      cmd,
+    }: {
+      courseID: number
+      cmd: HideCourseCommand
+    }) => hideCourse(courseID, cmd),
+    onSuccess: () => {
+      invalidateCourseVisibilityQueries(queryClient)
+    },
+  })
+}
+
+export function useUnhideCourse() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (courseID: number) => unhideCourse(courseID),
+    onSuccess: () => {
+      invalidateCourseVisibilityQueries(queryClient)
     },
   })
 }

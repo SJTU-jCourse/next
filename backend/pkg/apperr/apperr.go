@@ -73,6 +73,8 @@ var (
 
 	ErrCourseNotFound           = NotFound("课程不存在")
 	ErrTeacherNotFound          = NotFound("教师不存在")
+	ErrHideReasonRequired       = BadRequest("隐藏原因不能为空")
+	ErrUserCannotHide           = Forbidden("无权隐藏或恢复内容")
 	ErrSemesterRequired         = BadRequest("学期不能为空")
 	ErrOfferedCourseNotFound    = BadRequest("该学期未开设此课程")
 	ErrInvalidSyncSemester      = BadRequest("学期无效")

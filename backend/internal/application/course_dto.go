@@ -67,25 +67,29 @@ type OfferedCourseDTO struct {
 
 // Read model: course detail with offered courses, related courses, and rating distribution
 type CourseDetailDTO struct {
-	ID                 int                   `json:"id"`
-	Code               string                `json:"code"`
-	Name               string                `json:"name"`
-	Credit             float32               `json:"credit"`
-	Department         string                `json:"department"`
-	LastSemester       string                `json:"last_semester"`
-	ModeratorRemark    string                `json:"moderator_remark"`
-	Language           string                `json:"language"`
-	TargetYears        []string              `json:"target_years"`
-	Categories         []string              `json:"categories"`
-	MainTeacher        TeacherDTO            `json:"main_teacher"`
-	TeacherGroup       []TeacherDTO          `json:"teacher_group,omitempty"`
-	OfferedCourses     []OfferedCourseDTO    `json:"offered_courses"`
-	Rating             RatingInfoDTO         `json:"rating"`
-	SameCodeCourses    []CourseListItemDTO   `json:"same_code_courses"`
-	SameTeacherCourses []CourseListItemDTO   `json:"same_teacher_courses"`
-	NotificationLevel  int                   `json:"notification_level"`
-	MyEnrollments      []CourseEnrollmentDTO `json:"my_enrollments,omitempty"`
-	MyReview           *ReviewDTO            `json:"my_review,omitempty"`
+	ID                  int                   `json:"id"`
+	Code                string                `json:"code"`
+	Name                string                `json:"name"`
+	Credit              float32               `json:"credit"`
+	Department          string                `json:"department"`
+	LastSemester        string                `json:"last_semester"`
+	ModeratorRemark     string                `json:"moderator_remark"`
+	HiddenAt            *time.Time            `json:"hidden_at,omitempty"`
+	HiddenReason        string                `json:"hidden_reason,omitempty"`
+	TeacherHiddenAt     *time.Time            `json:"teacher_hidden_at,omitempty"`
+	TeacherHiddenReason string                `json:"teacher_hidden_reason,omitempty"`
+	Language            string                `json:"language"`
+	TargetYears         []string              `json:"target_years"`
+	Categories          []string              `json:"categories"`
+	MainTeacher         TeacherDTO            `json:"main_teacher"`
+	TeacherGroup        []TeacherDTO          `json:"teacher_group,omitempty"`
+	OfferedCourses      []OfferedCourseDTO    `json:"offered_courses"`
+	Rating              RatingInfoDTO         `json:"rating"`
+	SameCodeCourses     []CourseListItemDTO   `json:"same_code_courses"`
+	SameTeacherCourses  []CourseListItemDTO   `json:"same_teacher_courses"`
+	NotificationLevel   int                   `json:"notification_level"`
+	MyEnrollments       []CourseEnrollmentDTO `json:"my_enrollments,omitempty"`
+	MyReview            *ReviewDTO            `json:"my_review,omitempty"`
 }
 
 type CourseEnrollmentDTO struct {

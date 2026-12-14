@@ -55,7 +55,7 @@ func (s *CourseQueryService) teacherGroupDTOs(ctx context.Context, teacherIDs []
 	if len(teacherIDs) <= 1 || s.teacherQuery == nil {
 		return []TeacherDTO{}, nil
 	}
-	teachers, _, err := s.teacherQuery.FindBy(ctx, teacher.TeacherFilter{TeacherIDs: teacherIDs})
+	teachers, _, err := s.teacherQuery.FindBy(ctx, teacher.TeacherFilter{TeacherIDs: teacherIDs, IncludeHidden: true})
 	if err != nil {
 		return nil, err
 	}
@@ -79,17 +79,18 @@ func (s *CourseQueryService) GetCourseFilters(ctx context.Context) (*course.Cour
 func (s *CourseQueryService) ListCourses(ctx context.Context, f CourseListFilter) (*PaginatedResult[CourseListItemDTO], error) {
 	q := strings.TrimSpace(f.Q)
 	filter := course.CourseFilter{
-		Q:           q,
-		Department:  f.Department,
-		Language:    f.Language,
-		Categories:  f.Categories,
-		TargetYears: f.TargetYears,
-		Credit:      f.Credit,
-		HasReview:   f.HasReview,
-		OrderBy:     f.OrderBy,
-		Ascend:      f.Ascend,
-		Page:        f.Page,
-		PageSize:    f.PageSize,
+		Q:             q,
+		Department:    f.Department,
+		Language:      f.Language,
+		Categories:    f.Categories,
+		TargetYears:   f.TargetYears,
+		Credit:        f.Credit,
+		HasReview:     f.HasReview,
+		OrderBy:       f.OrderBy,
+		Ascend:        f.Ascend,
+		Page:          f.Page,
+		PageSize:      f.PageSize,
+		ExcludeHidden: true,
 	}
 
 	courses, total, err := s.courseRepo.FindBy(ctx, filter)
@@ -139,7 +140,7 @@ func (s *CourseQueryService) ListHotCourses(ctx context.Context, period string, 
 	for _, rank := range ranks {
 		ids = append(ids, rank.CourseID)
 	}
-	courses, _, err := s.courseRepo.FindBy(ctx, course.CourseFilter{CourseIDs: ids})
+	courses, _, err := s.courseRepo.FindBy(ctx, course.CourseFilter{CourseIDs: ids, ExcludeHidden: true})
 	if err != nil {
 		return nil, err
 	}
@@ -207,6 +208,14 @@ func (s *CourseQueryService) GetCourseDetail(ctx context.Context, user *auth.Use
 	if detail.MainTeacher != nil {
 		dto.MainTeacher = newTeacherDTO(detail.MainTeacher)
 	}
+	if user != nil && user.IsAdmin() {
+		dto.HiddenAt = detail.HiddenAt
+		dto.HiddenReason = detail.HiddenReason
+		if detail.MainTeacher != nil {
+			dto.TeacherHiddenAt = detail.MainTeacher.HiddenAt
+			dto.TeacherHiddenReason = detail.MainTeacher.HiddenReason
+		}
+	}
 	if len(myEnrollments) > 0 {
 		dto.MyEnrollments = make([]CourseEnrollmentDTO, len(myEnrollments))
 		for i := range myEnrollments {
@@ -231,9 +240,10 @@ func (s *CourseQueryService) GetCourseDetail(ctx context.Context, user *auth.Use
 	}
 
 	sameCodeCourses, _, err := s.courseRepo.FindBy(ctx, course.CourseFilter{
-		Code:      detail.Code,
-		ExcludeID: courseID,
-		OrderBy:   "rating_score",
+		Code:          detail.Code,
+		ExcludeID:     courseID,
+		OrderBy:       "rating_score",
+		ExcludeHidden: true,
 	})
 	if err != nil {
 		return nil, err
@@ -244,9 +254,10 @@ func (s *CourseQueryService) GetCourseDetail(ctx context.Context, user *auth.Use
 	}
 
 	sameTeacherCourses, _, err := s.courseRepo.FindBy(ctx, course.CourseFilter{
-		TeacherID: detail.MainTeacherID,
-		ExcludeID: courseID,
-		OrderBy:   "rating_score",
+		TeacherID:     detail.MainTeacherID,
+		ExcludeID:     courseID,
+		OrderBy:       "rating_score",
+		ExcludeHidden: true,
 	})
 	if err != nil {
 		return nil, err

@@ -9,7 +9,12 @@ import { PaginationComponent } from "@/components/common/pagination"
 import { PageShell } from "@/components/layout/page-shell"
 import { PageTitle } from "@/components/common/page-title"
 import { displayTeacherTitle } from "@/lib/utils"
+import { useAuth } from "@/contexts/auth-context"
 import { useTeacher, useTeacherCourses } from "@/hooks/use-teacher"
+import {
+  TeacherHiddenBanner,
+  TeacherHiddenButton,
+} from "@/components/teacher/teacher-hidden-control"
 
 type CourseSort = "rating_score" | "rating_count"
 const routeApi = getRouteApi("/app/teacher/$teacherID")
@@ -26,6 +31,8 @@ export function TeacherDetailPage() {
       ? orderByParam
       : undefined
   const selectedOrderBy = orderBy ?? "rating_score"
+  const { user } = useAuth()
+  const isAdmin = user?.is_admin() ?? false
   const { data: teacher, isLoading: isTeacherLoading } = useTeacher(id)
   const { data, isLoading } = useTeacherCourses(id, {
     order_by: orderBy,
@@ -94,6 +101,14 @@ export function TeacherDetailPage() {
               </>
             )}
           </header>
+
+          {isAdmin && teacher && (
+            <div className="flex flex-wrap items-center gap-2">
+              <TeacherHiddenButton teacher={teacher} />
+            </div>
+          )}
+
+          {isAdmin && teacher && <TeacherHiddenBanner teacher={teacher} />}
 
           <section>
             <div className="mb-3 space-y-3">

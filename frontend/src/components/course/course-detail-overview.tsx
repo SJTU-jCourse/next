@@ -10,6 +10,7 @@ import {
   CourseModeratorRemark,
   CourseModeratorRemarkButton,
 } from "./course-detail-moderator-remark"
+import { CourseHiddenBanner, CourseHiddenButton } from "./course-hidden-control"
 import type { CourseDetailDTO } from "@/api/course"
 
 interface CourseDetailOverviewProps {
@@ -84,6 +85,8 @@ export function CourseDetailOverview({
             </section>
           )}
 
+          {isAdmin && <CourseHiddenBanner course={course} />}
+
           <CourseModeratorRemark course={course} />
 
           {selectedSemesters.length > 0 && (
@@ -122,6 +125,7 @@ export function CourseDetailOverview({
               </a>
             </Button>
             {isAdmin && <CourseModeratorRemarkButton course={course} />}
+            {isAdmin && <CourseHiddenButton course={course} />}
           </div>
         </div>
 

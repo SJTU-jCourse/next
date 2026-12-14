@@ -23,14 +23,27 @@ func (s *TeacherQueryService) GetTeacherFilters(ctx context.Context) (*teacher.T
 }
 
 func (s *TeacherQueryService) GetTeacher(ctx context.Context, teacherID int) (*TeacherDTO, error) {
-	teachers, _, err := s.teacherQuery.FindBy(ctx, teacher.TeacherFilter{TeacherIDs: []int{teacherID}})
+	return s.getTeacher(ctx, teacherID, false)
+}
+
+func (s *TeacherQueryService) GetTeacherForAdmin(ctx context.Context, teacherID int) (*TeacherDTO, error) {
+	return s.getTeacher(ctx, teacherID, true)
+}
+
+func (s *TeacherQueryService) getTeacher(ctx context.Context, teacherID int, includeHiddenMetadata bool) (*TeacherDTO, error) {
+	teachers, _, err := s.teacherQuery.FindBy(ctx, teacher.TeacherFilter{
+		TeacherIDs:    []int{teacherID},
+		IncludeHidden: true,
+	})
 	if err != nil {
 		return nil, err
 	}
 	if len(teachers) == 0 {
 		return nil, ErrTeacherNotFound
 	}
-
+	if includeHiddenMetadata {
+		return new(newTeacherAdminDTO(&teachers[0])), nil
+	}
 	return new(newTeacherDTO(&teachers[0])), nil
 }
 

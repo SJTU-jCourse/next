@@ -299,6 +299,15 @@ func (r2 *ReviewRepository) applyFilter(db *gorm.DB, filter review.ReviewFilter)
 	if !filter.CreatedAfter.IsZero() {
 		db = db.Where("reviews.created_at > ?", filter.CreatedAfter)
 	}
+	if filter.ExcludeHidden {
+		db = db.Where(`NOT EXISTS (
+			SELECT 1
+			FROM courses AS hidden_course
+			LEFT JOIN teachers AS hidden_teacher ON hidden_teacher.id = hidden_course.main_teacher_id
+			WHERE hidden_course.id = reviews.course_id
+			  AND (hidden_course.hidden_at IS NOT NULL OR hidden_teacher.hidden_at IS NOT NULL)
+		)`)
+	}
 	return db
 }
 
