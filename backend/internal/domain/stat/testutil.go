@@ -14,7 +14,6 @@ func (r *MockDailyStatCommandRepository) Upsert(ctx context.Context, daily *Dail
 	if r.OnUpsert != nil {
 		return r.OnUpsert(ctx, daily)
 	}
-	copy := *daily
-	r.Saved = &copy
+	r.Saved = new(*daily)
 	return nil
 }

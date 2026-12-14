@@ -1,0 +1,35 @@
+version: "2"
+
+run:
+  build-tags:
+    - test
+  tests: true
+  timeout: 5m
+
+linters:
+  default: standard
+  enable:
+    - modernize
+    - gocyclo
+    - gocognit
+    - gosec
+    - errorlint
+    - nilerr
+    - bodyclose
+    - noctx
+    - copyloopvar
+    - misspell
+    - unconvert
+    - unparam
+  settings:
+    gocyclo:
+      min-complexity: 20
+    gocognit:
+      min-complexity: 30
+  exclusions:
+    rules:
+      # Table-driven tests are intentionally verbose; all other linters still run on tests.
+      - path: _test\.go
+        linters:
+          - gocyclo
+          - gocognit

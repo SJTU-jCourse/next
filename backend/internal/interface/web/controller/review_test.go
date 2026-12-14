@@ -14,7 +14,7 @@ func TestBindReviewListFilter_DefaultOrderBy(t *testing.T) {
 	t.Run("keeps order_by empty when q is present", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		c, _ := gin.CreateTestContext(w)
-		c.Request = httptest.NewRequest(http.MethodGet, "/api/reviews?q=data+structure", nil)
+		c.Request = httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/reviews?q=data+structure", nil)
 
 		f, err := bindReviewListFilter(c)
 		if err != nil {
@@ -28,7 +28,7 @@ func TestBindReviewListFilter_DefaultOrderBy(t *testing.T) {
 	t.Run("defaults order_by to updated_at when q is absent", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		c, _ := gin.CreateTestContext(w)
-		c.Request = httptest.NewRequest(http.MethodGet, "/api/reviews", nil)
+		c.Request = httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/reviews", nil)
 
 		f, err := bindReviewListFilter(c)
 		if err != nil {

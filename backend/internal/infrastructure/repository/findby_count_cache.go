@@ -74,8 +74,8 @@ func teacherFindByCountCacheKey(filter teacher.TeacherFilter) string {
 func countCacheDigest(parts ...any) string {
 	h := fnv.New64a()
 	for _, part := range parts {
-		fmt.Fprint(h, part)
-		h.Write([]byte{0})
+		_, _ = fmt.Fprint(h, part)
+		_, _ = h.Write([]byte{0})
 	}
 	return strconv.FormatUint(h.Sum64(), 16)
 }

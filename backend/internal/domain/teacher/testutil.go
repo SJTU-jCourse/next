@@ -27,8 +27,7 @@ func (r *MockCommandRepository) GetByID(ctx context.Context, teacherID int) (*Te
 	if !ok {
 		return nil, nil
 	}
-	copy := *t
-	return &copy, nil
+	return new(*t), nil
 }
 
 func (r *MockCommandRepository) Hide(ctx context.Context, teacherID int, reason string) error {

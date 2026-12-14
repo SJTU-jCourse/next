@@ -8,6 +8,7 @@ This directory is the Go backend for `jcourse`. Entrypoints live in `cmd/api` fo
 
 - `go build ./...` builds every package.
 - `go vet -tags test ./...` runs Go static analysis with test-tagged mocks available.
+- `golangci-lint run ./...` runs the project linters configured in `.golangci.yml`, including tests and test-tagged mocks.
 - `go test -tags test ./...` runs all tests; repository tests require PostgreSQL. Always include the `test` build tag because shared repository mocks are guarded by `//go:build test`.
 - `go test -tags test ./internal/infrastructure/repository/... -run TestName` runs a focused repository test.
 - `docker compose -f ../docker/docker-compose.yaml up -d postgres redis` starts local dependencies on ports `5432` and `6379`; run this from `backend/`. From the repository root, use `docker compose -f docker/docker-compose.yaml up -d postgres redis`.

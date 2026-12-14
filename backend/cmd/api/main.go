@@ -55,8 +55,9 @@ func main() {
 	task.SetEnqueuer(infratask.NewEnqueuer(taskClient))
 
 	srv := &http.Server{
-		Addr:    conf.Server.Addr,
-		Handler: engine,
+		Addr:              conf.Server.Addr,
+		Handler:           engine,
+		ReadHeaderTimeout: 10 * time.Second,
 	}
 
 	go func() {

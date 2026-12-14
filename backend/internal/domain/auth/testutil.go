@@ -25,8 +25,7 @@ func (r *MockUserRepository) Update(ctx context.Context, u *User) error {
 		return r.OnUpdate(ctx, u)
 	}
 	r.ensureMap()
-	copy := *u
-	r.Users[u.ID] = &copy
+	r.Users[u.ID] = new(*u)
 	return nil
 }
 
@@ -40,8 +39,7 @@ func (r *MockUserRepository) FindByID(ctx context.Context, id int) (*User, error
 	if !ok {
 		return nil, nil
 	}
-	copy := *u
-	return &copy, nil
+	return new(*u), nil
 }
 
 func (r *MockUserRepository) FindAdmin(ctx context.Context) ([]User, error) {
@@ -91,13 +89,11 @@ func (r *MockApiKeyRepository) GetByID(ctx context.Context, id int64) (*ApiKey, 
 	}
 	r.GetByIDCalls++
 	if r.Key != nil && r.Key.ID == id {
-		copy := *r.Key
-		return &copy, nil
+		return new(*r.Key), nil
 	}
 	if r.KeyByID != nil {
 		if key, ok := r.KeyByID[id]; ok {
-			copy := *key
-			return &copy, nil
+			return new(*key), nil
 		}
 	}
 	return nil, nil
@@ -128,8 +124,7 @@ func (r *MockApiKeyRepository) Create(ctx context.Context, apiKey *ApiKey) error
 	if r.OnCreate != nil {
 		return r.OnCreate(ctx, apiKey)
 	}
-	copy := *apiKey
-	r.Created = &copy
+	r.Created = new(*apiKey)
 	return nil
 }
 

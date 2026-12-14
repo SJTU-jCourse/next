@@ -344,7 +344,7 @@ func TestCourseRepository_FindBy(t *testing.T) {
 			t.Errorf("Code: got %v, want MA101", results)
 		}
 
-		results, total, err = repo.FindBy(ctx, course.CourseFilter{MainTeacherName: "不存在"})
+		_, total, err = repo.FindBy(ctx, course.CourseFilter{MainTeacherName: "不存在"})
 		if err != nil {
 			t.Fatalf("FindBy main_teacher_name=不存在: %v", err)
 		}

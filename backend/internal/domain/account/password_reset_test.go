@@ -16,7 +16,7 @@ import (
 )
 
 func TestPasswordResetService_SendResetCodeSuccess(t *testing.T) {
-	username := mustUsernameFromEmail(t, "alice@example.edu")
+	username := mustUsernameFromEmail(t)
 	repo := identity.NewMockRepository(map[string]*identity.Account{
 		username: {ID: 1, Username: username},
 	})
@@ -56,7 +56,7 @@ func TestPasswordResetService_SendResetCodeSendsForUnknownUser(t *testing.T) {
 }
 
 func TestPasswordResetService_SendResetCodeRateLimit(t *testing.T) {
-	username := mustUsernameFromEmail(t, "alice@example.edu")
+	username := mustUsernameFromEmail(t)
 	repo := identity.NewMockRepository(map[string]*identity.Account{
 		username: {ID: 1, Username: username},
 	})
@@ -78,7 +78,7 @@ func TestPasswordResetService_ResetPasswordSuccess(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Hash: %v", err)
 	}
-	username := mustUsernameFromEmail(t, "alice@example.edu")
+	username := mustUsernameFromEmail(t)
 	repo := identity.NewMockRepository(map[string]*identity.Account{
 		username: {ID: 1, Username: username, PasswordHash: oldHash},
 	})
@@ -100,7 +100,7 @@ func TestPasswordResetService_ResetPasswordSuccess(t *testing.T) {
 }
 
 func TestPasswordResetService_ResetPasswordRejectsInvalidCode(t *testing.T) {
-	username := mustUsernameFromEmail(t, "alice@example.edu")
+	username := mustUsernameFromEmail(t)
 	repo := identity.NewMockRepository(map[string]*identity.Account{
 		username: {ID: 1, Username: username},
 	})
@@ -117,7 +117,7 @@ func TestPasswordResetService_ResetPasswordRejectsInvalidCode(t *testing.T) {
 }
 
 func TestPasswordResetService_ResetPasswordRejectsEmptyPassword(t *testing.T) {
-	username := mustUsernameFromEmail(t, "alice@example.edu")
+	username := mustUsernameFromEmail(t)
 	repo := identity.NewMockRepository(map[string]*identity.Account{
 		username: {ID: 1, Username: username},
 	})

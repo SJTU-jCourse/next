@@ -27,6 +27,7 @@ func loadCheckpoint(path string) (*migrationCheckpoint, error) {
 		Path:   path,
 		Stages: make(map[string]checkpointStage),
 	}
+	//nolint:gosec // checkpoint path is provided by the operator
 	data, err := os.ReadFile(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -84,7 +85,7 @@ func (c *migrationCheckpoint) updateStage(name string, stage checkpointStage) er
 }
 
 func (c *migrationCheckpoint) Save() error {
-	if err := os.MkdirAll(filepath.Dir(c.Path), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(c.Path), 0o750); err != nil {
 		return fmt.Errorf("create checkpoint directory: %w", err)
 	}
 	data, err := json.MarshalIndent(c, "", "  ")
@@ -92,7 +93,7 @@ func (c *migrationCheckpoint) Save() error {
 		return fmt.Errorf("marshal checkpoint: %w", err)
 	}
 	tmp := c.Path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+	if err := os.WriteFile(tmp, data, 0o600); err != nil {
 		return fmt.Errorf("write checkpoint temp file: %w", err)
 	}
 	if err := os.Rename(tmp, c.Path); err != nil {

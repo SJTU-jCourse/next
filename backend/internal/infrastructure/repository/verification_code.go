@@ -67,16 +67,16 @@ func (r *VerificationCodeRepository) Get(ctx context.Context, email string) (*ve
 		logCacheAccessFailure(ctx, "get", key, err)
 		return nil, err
 	}
-	parts := strings.Split(value, "|")
-	if len(parts) != 2 {
+	codeValue, expiresValue, ok := strings.Cut(value, "|")
+	if !ok || strings.Contains(expiresValue, "|") {
 		return nil, verification.ErrCodeInvalid
 	}
-	expiresAtUnix, err := strconv.ParseInt(parts[1], 10, 64)
+	expiresAtUnix, err := strconv.ParseInt(expiresValue, 10, 64)
 	if err != nil {
 		return nil, err
 	}
 	expiresAt := time.Unix(expiresAtUnix, 0)
-	return &verification.Code{Email: email, Code: parts[0], ExpiresAt: expiresAt}, nil
+	return &verification.Code{Email: email, Code: codeValue, ExpiresAt: expiresAt}, nil
 }
 
 func (r *VerificationCodeRepository) Delete(ctx context.Context, email string) error {

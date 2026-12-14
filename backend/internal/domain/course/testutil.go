@@ -45,8 +45,7 @@ func (r *MockCourseRepository) Get(ctx context.Context, courseID int) (*CourseVi
 	if !ok {
 		return nil, nil
 	}
-	copy := *c
-	return &copy, nil
+	return new(*c), nil
 }
 
 func (r *MockCourseRepository) FindBy(ctx context.Context, filter CourseFilter) ([]CourseView, int64, error) {
@@ -80,8 +79,7 @@ func (r *MockCourseRepository) FindBy(ctx context.Context, filter CourseFilter) 
 		if filter.Language != "" && c.Language != filter.Language {
 			continue
 		}
-		copy := *c
-		views = append(views, copy)
+		views = append(views, *c)
 	}
 	return views, int64(len(views)), nil
 }

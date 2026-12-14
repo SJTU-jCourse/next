@@ -174,22 +174,42 @@ func (s *CourseQueryService) GetCourseDetail(ctx context.Context, user *auth.Use
 		return nil, ErrCourseNotFound
 	}
 
-	if user != nil {
-		level, err := s.notificationRepo.GetLevel(ctx, user.ID, courseID)
-		if err != nil {
-			return nil, err
-		}
-		detail.NotificationLevel = level
+	myEnrollments, err := s.applyCourseUserState(ctx, user, courseID, detail)
+	if err != nil {
+		return nil, err
 	}
-
-	var myEnrollments []course.CourseEnrollmentView
-	if user != nil && s.enrollmentQuery != nil {
-		myEnrollments, err = s.enrollmentQuery.FindUserCourseEnrollments(ctx, user.ID, courseID)
-		if err != nil {
-			return nil, err
-		}
+	dto := newCourseDetailDTO(detail, user, myEnrollments)
+	if err := s.populateCourseDetail(ctx, dto, detail, user, courseID); err != nil {
+		return nil, err
 	}
+	return dto, nil
+}
 
+func (s *CourseQueryService) applyCourseUserState(
+	ctx context.Context,
+	user *auth.User,
+	courseID int,
+	detail *course.CourseDetailView,
+) ([]course.CourseEnrollmentView, error) {
+	if user == nil {
+		return nil, nil
+	}
+	level, err := s.notificationRepo.GetLevel(ctx, user.ID, courseID)
+	if err != nil {
+		return nil, err
+	}
+	detail.NotificationLevel = level
+	if s.enrollmentQuery == nil {
+		return nil, nil
+	}
+	return s.enrollmentQuery.FindUserCourseEnrollments(ctx, user.ID, courseID)
+}
+
+func newCourseDetailDTO(
+	detail *course.CourseDetailView,
+	user *auth.User,
+	myEnrollments []course.CourseEnrollmentView,
+) *CourseDetailDTO {
 	dto := &CourseDetailDTO{
 		ID:                detail.ID,
 		Code:              detail.Code,
@@ -222,23 +242,42 @@ func (s *CourseQueryService) GetCourseDetail(ctx context.Context, user *auth.Use
 			dto.MyEnrollments[i] = newCourseEnrollmentDTO(&myEnrollments[i])
 		}
 	}
+	return dto
+}
+
+func (s *CourseQueryService) populateCourseDetail(
+	ctx context.Context,
+	dto *CourseDetailDTO,
+	detail *course.CourseDetailView,
+	user *auth.User,
+	courseID int,
+) error {
 	teacherGroup, err := s.teacherGroupDTOs(ctx, detail.TeacherIDs)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	dto.TeacherGroup = teacherGroup
-
 	dto.OfferedCourses = make([]OfferedCourseDTO, 0, len(detail.OfferedCourses))
 	for _, oc := range detail.OfferedCourses {
-		ocView := OfferedCourseDTO{
+		dto.OfferedCourses = append(dto.OfferedCourses, OfferedCourseDTO{
 			Semester:    oc.Semester,
 			Language:    oc.Language,
 			TargetYears: oc.TargetYears,
 			Categories:  oc.Categories,
-		}
-		dto.OfferedCourses = append(dto.OfferedCourses, ocView)
+		})
 	}
+	if err := s.populateRelatedCourses(ctx, dto, detail, courseID); err != nil {
+		return err
+	}
+	return s.populateMyReview(ctx, dto, user, courseID)
+}
 
+func (s *CourseQueryService) populateRelatedCourses(
+	ctx context.Context,
+	dto *CourseDetailDTO,
+	detail *course.CourseDetailView,
+	courseID int,
+) error {
 	sameCodeCourses, _, err := s.courseRepo.FindBy(ctx, course.CourseFilter{
 		Code:          detail.Code,
 		ExcludeID:     courseID,
@@ -246,7 +285,7 @@ func (s *CourseQueryService) GetCourseDetail(ctx context.Context, user *auth.Use
 		ExcludeHidden: true,
 	})
 	if err != nil {
-		return nil, err
+		return err
 	}
 	dto.SameCodeCourses = make([]CourseListItemDTO, len(sameCodeCourses))
 	for i, c := range sameCodeCourses {
@@ -260,30 +299,38 @@ func (s *CourseQueryService) GetCourseDetail(ctx context.Context, user *auth.Use
 		ExcludeHidden: true,
 	})
 	if err != nil {
-		return nil, err
+		return err
 	}
 	dto.SameTeacherCourses = make([]CourseListItemDTO, len(sameTeacherCourses))
 	for i, c := range sameTeacherCourses {
 		dto.SameTeacherCourses[i] = newCourseListItemDTO(&c)
 	}
+	return nil
+}
 
-	if user != nil {
-		myReviews, _, err := s.reviewQuery.FindBy(ctx, review.ReviewFilter{
-			CourseID: courseID,
-			UserID:   user.ID,
-			OrderBy:  "created_at",
-			Page:     1,
-			PageSize: 1,
-		})
-		if err != nil {
-			return nil, err
-		}
-		if len(myReviews) > 0 {
-			dto.MyReview = new(newReviewDTO(&myReviews[0], true))
-		}
+func (s *CourseQueryService) populateMyReview(
+	ctx context.Context,
+	dto *CourseDetailDTO,
+	user *auth.User,
+	courseID int,
+) error {
+	if user == nil {
+		return nil
 	}
-
-	return dto, nil
+	myReviews, _, err := s.reviewQuery.FindBy(ctx, review.ReviewFilter{
+		CourseID: courseID,
+		UserID:   user.ID,
+		OrderBy:  "created_at",
+		Page:     1,
+		PageSize: 1,
+	})
+	if err != nil {
+		return err
+	}
+	if len(myReviews) > 0 {
+		dto.MyReview = new(newReviewDTO(&myReviews[0], true))
+	}
+	return nil
 }
 
 func (s *CourseQueryService) ListTeacherCourses(ctx context.Context, teacherID int, f CourseListFilter) (*PaginatedResult[CourseListItemDTO], error) {

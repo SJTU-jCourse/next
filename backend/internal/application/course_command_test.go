@@ -23,6 +23,19 @@ func newFakeCourseRepo() *course.MockCourseRepository {
 	return repo
 }
 
+func mustSetNotificationLevel(
+	t *testing.T,
+	repo *course.MockCourseNotificationRepository,
+	ctx context.Context,
+	courseID int,
+	level course.NotificationLevel,
+) {
+	t.Helper()
+	if err := repo.SetLevel(ctx, 100, courseID, level); err != nil {
+		t.Fatalf("SetLevel: %v", err)
+	}
+}
+
 func TestCourseCommandService_SetNotificationLevel_Success(t *testing.T) {
 	courseRepo := newFakeCourseRepo()
 	courseRepo.Courses[1] = &course.CourseView{ID: 1, Code: "CS101", Name: "数据结构"}
@@ -61,7 +74,7 @@ func TestCourseCommandService_SetNotificationLevel_Update(t *testing.T) {
 	courseRepo := newFakeCourseRepo()
 	courseRepo.Courses[1] = &course.CourseView{ID: 1}
 	notificationRepo := newFakeNotificationRepo()
-	notificationRepo.SetLevel(context.Background(), 100, 1, course.NotificationLevelFollow)
+	mustSetNotificationLevel(t, notificationRepo, context.Background(), 1, course.NotificationLevelFollow)
 	svc := application.NewCourseCommandService(course.NewService(courseRepo), course.NewNotificationService(courseRepo, notificationRepo), nil, nil, nil, nil)
 	ctx := context.Background()
 

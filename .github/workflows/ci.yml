@@ -8,6 +8,7 @@ on:
 
 env:
   GO_VERSION: "1.26"
+  GOLANGCI_LINT_VERSION: v2.16.0
   BACKEND_WORKING_DIR: backend
   FRONTEND_WORKING_DIR: frontend
 
@@ -29,6 +30,11 @@ jobs:
 
       - name: go vet
         run: go vet -tags test ./...
+
+      - name: golangci-lint
+        run: |
+          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${GOLANGCI_LINT_VERSION}
+          "$(go env GOPATH)/bin/golangci-lint" run ./...
 
   test:
     name: Test

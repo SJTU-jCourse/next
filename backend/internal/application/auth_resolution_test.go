@@ -17,7 +17,7 @@ func TestAuthResolutionServiceResolveUserAPIKey(t *testing.T) {
 	}
 	userRepo := auth.NewMockUserRepository(map[int]*auth.User{7: {ID: 7, Role: auth.RoleUser}})
 	tracker := &authResolutionAccessTracker{}
-	svc := NewAuthResolutionService(auth.NewCurrentUserService(userRepo), auth.NewApiKeyService(apiKeyRepo, apiKeyRepo, auth.DefaultApiKeyConfig), tracker, testSessionAuthService(7, "password-hash"))
+	svc := NewAuthResolutionService(auth.NewCurrentUserService(userRepo), auth.NewApiKeyService(apiKeyRepo, apiKeyRepo, auth.DefaultApiKeyConfig), tracker, testSessionAuthService("password-hash"))
 
 	resolved, err := svc.Resolve(context.Background(), credential.Key(), 0, "")
 	if err != nil {
@@ -50,7 +50,7 @@ func TestAuthResolutionServiceResolveSystemAPIKey(t *testing.T) {
 	}
 	userRepo := auth.NewMockUserRepository(map[int]*auth.User{7: {ID: 7, Role: auth.RoleUser}})
 	tracker := &authResolutionAccessTracker{}
-	svc := NewAuthResolutionService(auth.NewCurrentUserService(userRepo), auth.NewApiKeyService(apiKeyRepo, apiKeyRepo, auth.DefaultApiKeyConfig), tracker, testSessionAuthService(7, "password-hash"))
+	svc := NewAuthResolutionService(auth.NewCurrentUserService(userRepo), auth.NewApiKeyService(apiKeyRepo, apiKeyRepo, auth.DefaultApiKeyConfig), tracker, testSessionAuthService("password-hash"))
 
 	resolved, err := svc.Resolve(context.Background(), credential.Key(), 7, "")
 	if err != nil {
@@ -77,7 +77,7 @@ func TestAuthResolutionServiceResolveSessionUser(t *testing.T) {
 	apiKeyRepo := &authResolutionAPIKeyRepo{}
 	userRepo := auth.NewMockUserRepository(map[int]*auth.User{7: {ID: 7, Role: auth.RoleUser}})
 	tracker := &authResolutionAccessTracker{}
-	sessionAuth := testSessionAuthService(7, "password-hash")
+	sessionAuth := testSessionAuthService("password-hash")
 	sessionHash, err := sessionAuth.HashForUser(context.Background(), 7)
 	if err != nil {
 		t.Fatalf("HashForUser: %v", err)
@@ -115,7 +115,7 @@ func TestAuthResolutionServiceRejectsInvalidSessionHash(t *testing.T) {
 		auth.NewCurrentUserService(userRepo),
 		auth.NewApiKeyService(apiKeyRepo, apiKeyRepo, auth.DefaultApiKeyConfig),
 		nil,
-		testSessionAuthService(7, "new-password-hash"),
+		testSessionAuthService("new-password-hash"),
 	)
 
 	resolved, err := svc.Resolve(context.Background(), "", 7, "sha256:old-session-hash")
@@ -134,7 +134,7 @@ func TestAuthResolutionServiceIgnoresAccessTrackerError(t *testing.T) {
 	apiKeyRepo := &authResolutionAPIKeyRepo{}
 	userRepo := auth.NewMockUserRepository(map[int]*auth.User{7: {ID: 7, Role: auth.RoleUser}})
 	tracker := &authResolutionAccessTracker{recordErr: context.Canceled}
-	sessionAuth := testSessionAuthService(7, "password-hash")
+	sessionAuth := testSessionAuthService("password-hash")
 	sessionHash, err := sessionAuth.HashForUser(context.Background(), 7)
 	if err != nil {
 		t.Fatalf("HashForUser: %v", err)
@@ -150,9 +150,9 @@ func TestAuthResolutionServiceIgnoresAccessTrackerError(t *testing.T) {
 	}
 }
 
-func testSessionAuthService(userID int, passwordHash string) *auth.SessionAuthService {
+func testSessionAuthService(passwordHash string) *auth.SessionAuthService {
 	repo := identity.NewMockRepository(nil)
-	repo.PutAccount("", &identity.Account{ID: userID, PasswordHash: passwordHash})
+	repo.PutAccount("", &identity.Account{ID: 7, PasswordHash: passwordHash})
 	return auth.NewSessionAuthService(repo, "test-session-secret")
 }
 

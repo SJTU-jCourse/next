@@ -2,6 +2,7 @@ package application_test
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 
@@ -72,7 +73,7 @@ func TestCourseQueryService_GetCourseDetail_WithUser(t *testing.T) {
 		}, nil
 	}
 	notifRepo := newFakeNotificationRepo()
-	notifRepo.SetLevel(context.Background(), 100, 1, course.NotificationLevelFollow)
+	mustSetNotificationLevel(t, notifRepo, context.Background(), 1, course.NotificationLevelFollow)
 	svc := application.NewCourseQueryService(repo, nil, newFakeReviewQuery(), notifRepo, nil, nil)
 	ctx := context.Background()
 
@@ -226,9 +227,9 @@ func TestCourseQueryService_ListCoursesByNotificationLevel(t *testing.T) {
 
 	notifRepo := newFakeNotificationRepo()
 	ctx := context.Background()
-	notifRepo.SetLevel(ctx, 100, 1, course.NotificationLevelFollow)
-	notifRepo.SetLevel(ctx, 100, 2, course.NotificationLevelIgnored)
-	notifRepo.SetLevel(ctx, 100, 3, course.NotificationLevelFollow)
+	mustSetNotificationLevel(t, notifRepo, ctx, 1, course.NotificationLevelFollow)
+	mustSetNotificationLevel(t, notifRepo, ctx, 2, course.NotificationLevelIgnored)
+	mustSetNotificationLevel(t, notifRepo, ctx, 3, course.NotificationLevelFollow)
 
 	svc := application.NewCourseQueryService(repo, nil, newFakeReviewQuery(), notifRepo, nil, nil)
 
@@ -326,7 +327,7 @@ func TestCourseQueryService_ListHotCourses_WithLimit(t *testing.T) {
 func TestCourseQueryService_ListHotCourses_InvalidPeriod(t *testing.T) {
 	svc := application.NewCourseQueryService(course.NewMockCourseRepository(), nil, newFakeReviewQuery(), newFakeNotificationRepo(), nil, &course.MockHotCourseRepository{})
 	_, err := svc.ListHotCourses(context.Background(), "daily", 5)
-	if err != course.ErrInvalidHotCoursePeriod {
+	if !errors.Is(err, course.ErrInvalidHotCoursePeriod) {
 		t.Fatalf("err: got %v, want %v", err, course.ErrInvalidHotCoursePeriod)
 	}
 }

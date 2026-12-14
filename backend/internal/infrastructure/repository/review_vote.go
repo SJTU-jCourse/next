@@ -65,12 +65,7 @@ func (r *ReviewVoteRepository) FindByReviewAndUser(ctx context.Context, reviewID
 	return &v, nil
 }
 
-func (r *ReviewVoteRepository) FindByReviewsAndUser(ctx context.Context, reviewIDs []int, userID int) (map[int]review.Vote, error) {
-	votes := make(map[int]review.Vote)
-	if userID == 0 || len(reviewIDs) == 0 {
-		return votes, nil
-	}
-
+func uniqueReviewIDs(reviewIDs []int) []int {
 	ids := make([]int, 0, len(reviewIDs))
 	seen := make(map[int]struct{}, len(reviewIDs))
 	for _, id := range reviewIDs {
@@ -83,42 +78,62 @@ func (r *ReviewVoteRepository) FindByReviewsAndUser(ctx context.Context, reviewI
 		seen[id] = struct{}{}
 		ids = append(ids, id)
 	}
+	return ids
+}
+
+func decodeCachedVote(value any) (review.Vote, bool) {
+	data, ok := value.(string)
+	if !ok {
+		return review.Vote{}, false
+	}
+	var vote review.Vote
+	if err := json.Unmarshal([]byte(data), &vote); err != nil {
+		return review.Vote{}, false
+	}
+	return vote, true
+}
+
+func (r *ReviewVoteRepository) loadCachedVotes(
+	ctx context.Context,
+	ids []int,
+	userID int,
+	votes map[int]review.Vote,
+) []int {
+	keys := make([]string, len(ids))
+	for i, reviewID := range ids {
+		keys[i] = cacheKey("review_vote", reviewID, userID)
+	}
+	cached, err := r.cache.MGet(ctx, keys...).Result()
+	if err != nil {
+		logx.Warn(ctx, "cache access failed", "operation", "mget", "keys", keys, "err", err)
+		return ids
+	}
+	missing := make([]int, 0, len(ids))
+	for i, value := range cached {
+		vote, ok := decodeCachedVote(value)
+		if !ok {
+			cacheDelete(ctx, r.cache, keys[i])
+			missing = append(missing, ids[i])
+			continue
+		}
+		votes[vote.ReviewID] = vote
+	}
+	return missing
+}
+
+func (r *ReviewVoteRepository) FindByReviewsAndUser(ctx context.Context, reviewIDs []int, userID int) (map[int]review.Vote, error) {
+	votes := make(map[int]review.Vote)
+	if userID == 0 {
+		return votes, nil
+	}
+	ids := uniqueReviewIDs(reviewIDs)
 	if len(ids) == 0 {
 		return votes, nil
 	}
 
 	missing := ids
 	if r.cache != nil {
-		keys := make([]string, len(ids))
-		for i, reviewID := range ids {
-			keys[i] = cacheKey("review_vote", reviewID, userID)
-		}
-		if cached, err := r.cache.MGet(ctx, keys...).Result(); err == nil {
-			missing = make([]int, 0, len(ids))
-			for i, value := range cached {
-				if value == nil {
-					missing = append(missing, ids[i])
-					continue
-				}
-
-				data, ok := value.(string)
-				if !ok {
-					cacheDelete(ctx, r.cache, keys[i])
-					missing = append(missing, ids[i])
-					continue
-				}
-
-				var vote review.Vote
-				if err := json.Unmarshal([]byte(data), &vote); err != nil {
-					cacheDelete(ctx, r.cache, keys[i])
-					missing = append(missing, ids[i])
-					continue
-				}
-				votes[vote.ReviewID] = vote
-			}
-		} else {
-			logx.Warn(ctx, "cache access failed", "operation", "mget", "keys", keys, "err", err)
-		}
+		missing = r.loadCachedVotes(ctx, ids, userID, votes)
 	}
 
 	if len(missing) == 0 {
