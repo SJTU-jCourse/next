@@ -140,14 +140,15 @@ func (s *ReviewQueryService) GetReviews(ctx context.Context, user *auth.User, f 
 	q := strings.TrimSpace(f.Q)
 
 	reviewFilter := review.ReviewFilter{
-		Q:          q,
-		Semester:   f.Semester,
-		Rating:     f.Rating,
-		OrderBy:    orderBy,
-		Ascend:     f.Ascend,
-		Page:       f.Page,
-		PageSize:   f.PageSize,
-		WithCourse: true,
+		Q:             q,
+		Semester:      f.Semester,
+		Rating:        f.Rating,
+		OrderBy:       orderBy,
+		Ascend:        f.Ascend,
+		Page:          f.Page,
+		PageSize:      f.PageSize,
+		WithCourse:    true,
+		ExcludeHidden: true,
 	}
 
 	if user != nil {

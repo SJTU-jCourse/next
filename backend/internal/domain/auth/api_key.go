@@ -8,6 +8,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -64,12 +65,13 @@ func ParseApiKeyCredential(key string) (*ApiKeyCredential, error) {
 		return nil, ErrInvalidApiKey
 	}
 
-	credential := ApiKeyCredential{
-		KeyID:  int64(binary.BigEndian.Uint64(keyIDBytes)),
-		Secret: secret,
-	}
-	if credential.KeyID <= 0 {
+	keyID := binary.BigEndian.Uint64(keyIDBytes)
+	if keyID == 0 || keyID > math.MaxInt64 {
 		return nil, ErrInvalidApiKey
+	}
+	credential := ApiKeyCredential{
+		KeyID:  int64(keyID), //nolint:gosec // range checked above
+		Secret: secret,
 	}
 	credential.SecretHash = credential.HashSecret()
 	return &credential, nil
@@ -86,6 +88,7 @@ func (c ApiKeyCredential) HashSecret() string {
 
 func EncodeApiKeyID(id int64) string {
 	var b [apiKeyIDLength]byte
+	//nolint:gosec // key IDs are validated positive before encoding
 	binary.BigEndian.PutUint64(b[:], uint64(id))
 	return hex.EncodeToString(b[:])
 }
@@ -181,6 +184,7 @@ func (k ApiKey) BelongsTo(userID int) bool {
 func (s *ApiKeyService) ValidateKey(ctx context.Context, key string) (*ApiKey, error) {
 	credential, err := ParseApiKeyCredential(key)
 	if err != nil {
+		//nolint:nilerr // malformed API keys are treated as invalid credentials
 		return nil, nil
 	}
 	apiKey, err := s.query.GetByID(ctx, credential.KeyID)

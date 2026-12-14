@@ -269,18 +269,7 @@ func (imp *Importer) updateCoursesFromOfferingsBatch(ctx context.Context, update
 	}
 }
 
-func (imp *Importer) upsertOfferedCourses(ctx context.Context, rows []CSVRow, teacherIDMap map[string]int, courseMap map[string]repository.CourseEntity) {
-	onConflict := clause.OnConflict{
-		Columns: []clause.Column{{Name: "course_id"}, {Name: "semester"}},
-		DoUpdates: clause.Assignments(map[string]any{
-			"language":     clause.Column{Table: "excluded", Name: "language"},
-			"target_years": clause.Column{Table: "excluded", Name: "target_years"},
-			"categories":   clause.Column{Table: "excluded", Name: "categories"},
-			"teacher_ids":  clause.Column{Table: "excluded", Name: "teacher_ids"},
-			"created_at":   clause.Column{Table: "excluded", Name: "created_at"},
-		}),
-	}
-
+func buildOfferedCourseAggregates(rows []CSVRow, teacherIDMap map[string]int) map[string]*courseAgg {
 	aggMap := make(map[string]*courseAgg)
 	for _, r := range rows {
 		if r.CourseCode == "" || r.MainTeacher.Code == "" {
@@ -313,36 +302,51 @@ func (imp *Importer) upsertOfferedCourses(ctx context.Context, rows []CSVRow, te
 			agg.language = r.Language
 		}
 	}
+	return aggMap
+}
 
+func offeredCourseValues(agg *courseAgg, teacherIDMap map[string]int) (pq.StringArray, pq.StringArray, pq.Int64Array, int) {
+	var targetYears pq.StringArray
+	for y := range agg.yearSet {
+		targetYears = append(targetYears, y)
+	}
+	var courseCats pq.StringArray
+	for c := range agg.catSet {
+		courseCats = append(courseCats, c)
+	}
+	var allTIDs pq.Int64Array
+	for tid := range agg.tidSet {
+		allTIDs = append(allTIDs, tid)
+	}
+	return targetYears, courseCats, allTIDs, teacherIDMap[agg.mainTeacherCode]
+}
+
+func (imp *Importer) upsertOfferedCourses(ctx context.Context, rows []CSVRow, teacherIDMap map[string]int, courseMap map[string]repository.CourseEntity) {
+	onConflict := clause.OnConflict{
+		Columns: []clause.Column{{Name: "course_id"}, {Name: "semester"}},
+		DoUpdates: clause.Assignments(map[string]any{
+			"language":     clause.Column{Table: "excluded", Name: "language"},
+			"target_years": clause.Column{Table: "excluded", Name: "target_years"},
+			"categories":   clause.Column{Table: "excluded", Name: "categories"},
+			"teacher_ids":  clause.Column{Table: "excluded", Name: "teacher_ids"},
+			"created_at":   clause.Column{Table: "excluded", Name: "created_at"},
+		}),
+	}
+
+	aggMap := buildOfferedCourseAggregates(rows, teacherIDMap)
 	var batch []repository.OfferedCourseEntity
 	var courseUpdateBatch []courseOfferingUpdate
-	processed := 0
-	skipped := 0
+	processed, skipped := 0, 0
 	for key, agg := range aggMap {
 		processed++
 		course, ok := courseMap[key]
 		if !ok {
 			skipped++
-			if processed%500 == 0 {
-				logx.Info(ctx, "processed offered courses", "processed", processed, "total", len(aggMap))
-			}
+			imp.logOfferedCourseProgress(ctx, processed, len(aggMap))
 			continue
 		}
 
-		var targetYears pq.StringArray
-		for y := range agg.yearSet {
-			targetYears = append(targetYears, y)
-		}
-		var courseCats pq.StringArray
-		for c := range agg.catSet {
-			courseCats = append(courseCats, c)
-		}
-		var allTIDs pq.Int64Array
-		for tid := range agg.tidSet {
-			allTIDs = append(allTIDs, tid)
-		}
-		mainTeacherID := teacherIDMap[agg.mainTeacherCode]
-
+		targetYears, courseCats, allTIDs, mainTeacherID := offeredCourseValues(agg, teacherIDMap)
 		if course.LastSemester == imp.semester {
 			courseUpdateBatch = append(courseUpdateBatch, courseOfferingUpdate{
 				CourseID:      course.ID,
@@ -370,9 +374,7 @@ func (imp *Importer) upsertOfferedCourses(ctx context.Context, rows []CSVRow, te
 			imp.db.Clauses(onConflict).Create(&batch)
 			batch = batch[:0]
 		}
-		if processed%500 == 0 {
-			logx.Info(ctx, "processed offered courses", "processed", processed, "total", len(aggMap))
-		}
+		imp.logOfferedCourseProgress(ctx, processed, len(aggMap))
 	}
 	if len(batch) > 0 {
 		imp.db.Clauses(onConflict).Create(&batch)
@@ -381,4 +383,10 @@ func (imp *Importer) upsertOfferedCourses(ctx context.Context, rows []CSVRow, te
 		imp.updateCoursesFromOfferingsBatch(ctx, courseUpdateBatch)
 	}
 	logx.Info(ctx, "offered courses imported", "imported", processed-skipped, "skipped", skipped)
+}
+
+func (imp *Importer) logOfferedCourseProgress(ctx context.Context, processed, total int) {
+	if processed%500 == 0 {
+		logx.Info(ctx, "processed offered courses", "processed", processed, "total", total)
+	}
 }

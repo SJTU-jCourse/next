@@ -242,8 +242,8 @@ func ratioSetting(_ context.Context, value string) error {
 }
 
 func emailDomainSetting(_ context.Context, value string) error {
-	value = strings.TrimSpace(value)
-	if !strings.HasPrefix(value, "@") || len(value) <= 1 || strings.Contains(value[1:], "@") {
+	domain, ok := strings.CutPrefix(strings.TrimSpace(value), "@")
+	if !ok || domain == "" || strings.Contains(domain, "@") {
 		return setting.ErrInvalidSystemSettingValue
 	}
 	return nil

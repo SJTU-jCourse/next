@@ -48,6 +48,14 @@ func (r *fakeSettingsCourseRepo) UpdateModeratorRemark(ctx context.Context, cour
 	return nil
 }
 
+func (r *fakeSettingsCourseRepo) HideCourse(ctx context.Context, courseID int, reason string) error {
+	return nil
+}
+
+func (r *fakeSettingsCourseRepo) UnhideCourse(ctx context.Context, courseID int) error {
+	return nil
+}
+
 func (r *fakeSettingsCourseRepo) RefreshRatingScores(ctx context.Context, config course.RatingScoreConfig) error {
 	return nil
 }

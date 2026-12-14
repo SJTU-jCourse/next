@@ -2,6 +2,7 @@ package repository_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -77,7 +78,7 @@ func TestGormCourseHotRepository_TopEdgeCases(t *testing.T) {
 	}
 
 	_, err = repo.Top(ctx, course.HotCoursePeriod{Period: course.HotCoursePeriodName("daily"), PeriodKey: "2026-01"}, 10)
-	if err != course.ErrInvalidHotCoursePeriod {
+	if !errors.Is(err, course.ErrInvalidHotCoursePeriod) {
 		t.Fatalf("top invalid period err = %v, want %v", err, course.ErrInvalidHotCoursePeriod)
 	}
 }

@@ -20,6 +20,12 @@ export interface TeacherDTO {
   name: string
   department: string
   title?: string
+  hidden_at?: string | null
+  hidden_reason?: string
+}
+
+export interface HideTeacherCommand {
+  reason: string
 }
 
 export interface TeacherListFilter {
@@ -56,4 +62,20 @@ export function listTeacherCourses(
   return apiClient(
     `${BASE_URL}/teacher/${teacherID}/course${buildQuery(filter, teacherQueryOptions)}`
   )
+}
+
+export function hideTeacher(
+  teacherID: number,
+  cmd: HideTeacherCommand
+): Promise<{ message: string }> {
+  return apiClient(`${BASE_URL}/teacher/${teacherID}/hidden`, {
+    method: "PUT",
+    body: JSON.stringify(cmd),
+  })
+}
+
+export function unhideTeacher(teacherID: number): Promise<{ message: string }> {
+  return apiClient(`${BASE_URL}/teacher/${teacherID}/hidden`, {
+    method: "DELETE",
+  })
 }

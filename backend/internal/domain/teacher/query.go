@@ -3,6 +3,7 @@ package teacher
 import (
 	"context"
 	"strings"
+	"time"
 
 	pinyin "github.com/mozillazg/go-pinyin"
 )
@@ -13,23 +14,26 @@ type FilterItem struct {
 }
 
 type TeacherFilter struct {
-	TeacherIDs []int
-	Department string
-	Title      string
-	Q          string
-	Code       string
-	Name       string
-	Page       int
-	PageSize   int
+	TeacherIDs    []int
+	Department    string
+	Title         string
+	Q             string
+	Code          string
+	Name          string
+	Page          int
+	PageSize      int
+	IncludeHidden bool
 }
 
 // Read model: teacher query result
 type TeacherView struct {
-	ID         int
-	Code       string
-	Name       string
-	Department string
-	Title      string
+	ID           int
+	Code         string
+	Name         string
+	Department   string
+	Title        string
+	HiddenAt     *time.Time
+	HiddenReason string
 }
 
 func NewSearchName(name string) string {

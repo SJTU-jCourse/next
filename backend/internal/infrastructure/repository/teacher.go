@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
@@ -31,11 +32,13 @@ func (r *TeacherRepository) baseTeacherQuery() gorm.ChainInterface[TeacherEntity
 
 func newTeacherViewFromEntity(e *TeacherEntity) teacher.TeacherView {
 	return teacher.TeacherView{
-		ID:         e.ID,
-		Code:       e.Code,
-		Name:       e.Name,
-		Department: e.Department,
-		Title:      e.Title,
+		ID:           e.ID,
+		Code:         e.Code,
+		Name:         e.Name,
+		Department:   e.Department,
+		Title:        e.Title,
+		HiddenAt:     e.HiddenAt,
+		HiddenReason: e.HiddenReason,
 	}
 }
 
@@ -57,6 +60,9 @@ func (r *TeacherRepository) applyFilter(db gorm.ChainInterface[TeacherEntity], f
 	}
 	if filter.Name != "" {
 		db = db.Where("name = ?", filter.Name)
+	}
+	if !filter.IncludeHidden {
+		db = db.Where("hidden_at IS NULL")
 	}
 	return db
 }
@@ -132,18 +138,20 @@ func (r *TeacherRepository) GetFilters(ctx context.Context) (*teacher.TeacherFil
 	}
 
 	var departments []teacher.FilterItem
-	if err := r.db.WithContext(ctx).Model(&TeacherEntity{}).
+	if err := gorm.G[TeacherEntity](r.db).
 		Select("department AS name, COUNT(*) AS count").
+		Where("hidden_at IS NULL").
 		Group("department").Order("department").
-		Scan(&departments).Error; err != nil {
+		Scan(ctx, &departments); err != nil {
 		return nil, err
 	}
 
 	var titles []teacher.FilterItem
-	if err := r.db.WithContext(ctx).Model(&TeacherEntity{}).
+	if err := gorm.G[TeacherEntity](r.db).
 		Select("title AS name, COUNT(*) AS count").
+		Where("hidden_at IS NULL").
 		Group("title").Order("title").
-		Scan(&titles).Error; err != nil {
+		Scan(ctx, &titles); err != nil {
 		return nil, err
 	}
 
@@ -155,4 +163,44 @@ func (r *TeacherRepository) GetFilters(ctx context.Context) (*teacher.TeacherFil
 	return filters, nil
 }
 
-var _ teacher.TeacherQuery = (*TeacherRepository)(nil)
+func (r *TeacherRepository) Hide(ctx context.Context, teacherID int, reason string) error {
+	now := time.Now()
+	if _, err := gorm.G[TeacherEntity](r.db).
+		Where("id = ?", teacherID).
+		Set(clause.Assignments(map[string]any{
+			"hidden_at":     now,
+			"hidden_reason": reason,
+			"updated_at":    now,
+		})).
+		Update(ctx); err != nil {
+		return err
+	}
+	r.invalidateVisibilityCaches(ctx)
+	return nil
+}
+
+func (r *TeacherRepository) Unhide(ctx context.Context, teacherID int) error {
+	if _, err := gorm.G[TeacherEntity](r.db).
+		Where("id = ?", teacherID).
+		Set(clause.Assignments(map[string]any{
+			"hidden_at":     nil,
+			"hidden_reason": "",
+			"updated_at":    time.Now(),
+		})).
+		Update(ctx); err != nil {
+		return err
+	}
+	r.invalidateVisibilityCaches(ctx)
+	return nil
+}
+
+func (r *TeacherRepository) invalidateVisibilityCaches(ctx context.Context) {
+	cacheDeletePattern(ctx, r.cache, cacheKey("teacher", "*"))
+	cacheDeletePattern(ctx, r.cache, cacheKey("course", "*"))
+	cacheDeletePattern(ctx, r.cache, cacheKey("review", "find_by", "count", "*"))
+}
+
+var (
+	_ teacher.TeacherQuery      = (*TeacherRepository)(nil)
+	_ teacher.CommandRepository = (*TeacherRepository)(nil)
+)

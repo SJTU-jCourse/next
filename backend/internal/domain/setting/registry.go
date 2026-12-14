@@ -1,6 +1,9 @@
 package setting
 
-import "sort"
+import (
+	"cmp"
+	"slices"
+)
 
 type Registry struct {
 	defs map[string]Definition
@@ -36,11 +39,11 @@ func (r *Registry) List(includePrivate bool) []Definition {
 		}
 		defs = append(defs, def)
 	}
-	sort.Slice(defs, func(i, j int) bool {
-		if defs[i].Group != defs[j].Group {
-			return defs[i].Group < defs[j].Group
-		}
-		return defs[i].Key < defs[j].Key
+	slices.SortFunc(defs, func(a, b Definition) int {
+		return cmp.Or(
+			cmp.Compare(a.Group, b.Group),
+			cmp.Compare(a.Key, b.Key),
+		)
 	})
 	return defs
 }

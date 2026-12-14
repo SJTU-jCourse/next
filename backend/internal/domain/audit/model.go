@@ -13,17 +13,23 @@ const (
 	ActionUserPasswordReset         = "user.password_reset"
 	ActionAdminGrant                = "admin.grant"
 	ActionAdminRevoke               = "admin.revoke"
-	ActionSystemAPIKeyCreate        = "system_api_key.create"
-	ActionSystemAPIKeyDelete        = "system_api_key.delete"
+	ActionSystemAPIKeyCreate        = "system_api_key.create" //nolint:gosec // audit action identifier, not a credential
+	ActionSystemAPIKeyDelete        = "system_api_key.delete" //nolint:gosec // audit action identifier, not a credential
 	ActionSystemSettingsUpdate      = "system_settings.update"
 	ActionReviewUpdate              = "review.update"
 	ActionReviewDelete              = "review.delete"
 	ActionReviewModeratorRemarkEdit = "review.moderator_remark.update"
+	ActionCourseHide                = "course.hide"
+	ActionCourseUnhide              = "course.unhide"
+	ActionTeacherHide               = "teacher.hide"
+	ActionTeacherUnhide             = "teacher.unhide"
 
 	TargetTypeUser           = "user"
 	TargetTypeSystemAPIKey   = "system_api_key"
 	TargetTypeSystemSettings = "system_settings"
 	TargetTypeReview         = "review"
+	TargetTypeCourse         = "course"
+	TargetTypeTeacher        = "teacher"
 )
 
 var ErrInvalidTimeRange = apperr.ErrInvalidAuditTimeRange

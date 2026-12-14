@@ -21,7 +21,7 @@ func respondBadRequest(c *gin.Context, msg string) {
 	respondError(c, apperr.BadRequest(msg))
 }
 
-func respondBindError(c *gin.Context, err error) {
+func respondBindError(c *gin.Context, _ error) {
 	respondError(c, apperr.BadRequest("请求参数无效"))
 }
 

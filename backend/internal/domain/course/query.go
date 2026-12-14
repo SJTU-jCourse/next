@@ -31,6 +31,7 @@ type CourseFilter struct {
 	Ascend          bool
 	Page            int
 	PageSize        int
+	ExcludeHidden   bool
 }
 
 // Read model: course list/search result
@@ -62,6 +63,8 @@ type CourseDetailView struct {
 	MainTeacher       *teacher.TeacherView
 	LastSemester      string
 	ModeratorRemark   string
+	HiddenAt          *time.Time
+	HiddenReason      string
 	TeacherIDs        []int
 	Categories        []string
 	Language          string

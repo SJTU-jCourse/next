@@ -7,6 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 go build ./...
 go vet -tags test ./...
+golangci-lint run ./...                                             # configured in .golangci.yml
 go test -tags test ./...                                            # all tests
 go test -tags test ./internal/application -run TestCourseQuery       # focused
 go test -tags test ./internal/infrastructure/repository -run TestX   # repository test
@@ -22,7 +23,7 @@ Local dependencies (run from repo root): `docker compose -f docker/docker-compos
 
 Config: copy `config/config.example.yaml` → `config/config.yaml`. Any field overridable via `JCOURSE_` env vars (e.g. `JCOURSE_SERVER_ADDR=:9090`, `JCOURSE_POSTGRES_DSN=...`). Never commit `config/config.yaml`.
 
-CI (`.github/workflows/ci.yml`, Go 1.26) runs `go vet -tags test`, `go test -tags test`, and `go build` against PostgreSQL 17 and Redis 7. Postgres credentials are injected via `JCOURSE_POSTGRES_*`.
+CI (`.github/workflows/ci.yml`, Go 1.26) runs `go vet -tags test`, `golangci-lint run`, `go test -tags test`, and `go build` against PostgreSQL 17 and Redis 7. Postgres credentials are injected via `JCOURSE_POSTGRES_*`.
 
 ## Architecture
 

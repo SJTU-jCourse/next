@@ -12,19 +12,11 @@ import (
 	"jcourse/internal/infrastructure/repository"
 )
 
-func seedVote(t *testing.T, db *gorm.DB, reviewID, userID, voteType int) repository.ReviewVoteEntity {
+func saveVote(t *testing.T, repo *repository.ReviewVoteRepository, ctx context.Context, vote *review.Vote) {
 	t.Helper()
-	e := repository.ReviewVoteEntity{
-		ReviewID:  reviewID,
-		UserID:    userID,
-		VoteType:  voteType,
-		CreatedAt: time.Now(),
-		UpdatedAt: time.Now(),
+	if err := repo.Save(ctx, vote); err != nil {
+		t.Fatalf("Save: %v", err)
 	}
-	if err := db.Create(&e).Error; err != nil {
-		t.Fatalf("seed vote: %v", err)
-	}
-	return e
 }
 
 func setupVoteTest(t *testing.T) (*gorm.DB, *repository.ReviewVoteRepository, int, int) {
@@ -53,9 +45,7 @@ func TestVoteRepository_Save_NewVote(t *testing.T) {
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 	}
-	if err := repo.Save(ctx, v); err != nil {
-		t.Fatalf("Save: %v", err)
-	}
+	saveVote(t, repo, ctx, v)
 
 	got, err := repo.FindByReviewAndUser(ctx, reviewID, userID)
 	if err != nil {
@@ -89,13 +79,11 @@ func TestVoteRepository_Save_ToggleVote(t *testing.T) {
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 	}
-	repo.Save(ctx, v)
+	saveVote(t, repo, ctx, v)
 
 	v.VoteType = review.VoteDislike
 	v.UpdatedAt = time.Now()
-	if err := repo.Save(ctx, v); err != nil {
-		t.Fatalf("Save toggle: %v", err)
-	}
+	saveVote(t, repo, ctx, v)
 
 	got, _ := repo.FindByReviewAndUser(ctx, reviewID, userID)
 	if got.VoteType != review.VoteDislike {
@@ -123,7 +111,7 @@ func TestVoteRepository_Delete(t *testing.T) {
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 	}
-	repo.Save(ctx, v)
+	saveVote(t, repo, ctx, v)
 
 	if err := repo.Delete(ctx, reviewID, userID); err != nil {
 		t.Fatalf("Delete: %v", err)
@@ -179,24 +167,18 @@ func TestVoteRepository_FindByReviewsAndUser(t *testing.T) {
 	}
 	secondReview := seedReview(t, db, firstReview.CourseID, otherUser.ID)
 
-	if err := repo.Save(ctx, &review.Vote{
+	saveVote(t, repo, ctx, &review.Vote{
 		ReviewID: reviewID, UserID: userID, VoteType: review.VoteLike,
 		CreatedAt: time.Now(), UpdatedAt: time.Now(),
-	}); err != nil {
-		t.Fatalf("save first vote: %v", err)
-	}
-	if err := repo.Save(ctx, &review.Vote{
+	})
+	saveVote(t, repo, ctx, &review.Vote{
 		ReviewID: secondReview.ID, UserID: userID, VoteType: review.VoteDislike,
 		CreatedAt: time.Now(), UpdatedAt: time.Now(),
-	}); err != nil {
-		t.Fatalf("save second vote: %v", err)
-	}
-	if err := repo.Save(ctx, &review.Vote{
+	})
+	saveVote(t, repo, ctx, &review.Vote{
 		ReviewID: reviewID, UserID: otherUser.ID, VoteType: review.VoteDislike,
 		CreatedAt: time.Now(), UpdatedAt: time.Now(),
-	}); err != nil {
-		t.Fatalf("save other user vote: %v", err)
-	}
+	})
 
 	got, err := repo.FindByReviewsAndUser(ctx, []int{reviewID, secondReview.ID, reviewID, 99999}, userID)
 	if err != nil {
@@ -225,7 +207,7 @@ func TestVoteRepository_CountTodayByUser(t *testing.T) {
 		t.Errorf("count before voting: got %d, want 0", count)
 	}
 
-	repo.Save(ctx, &review.Vote{
+	saveVote(t, repo, ctx, &review.Vote{
 		ReviewID: reviewID, UserID: userID, VoteType: review.VoteLike,
 		CreatedAt: time.Now(), UpdatedAt: time.Now(),
 	})
@@ -239,7 +221,7 @@ func TestVoteRepository_CountTodayByUser(t *testing.T) {
 	}
 
 	// Toggle counts as another operation
-	repo.Save(ctx, &review.Vote{
+	saveVote(t, repo, ctx, &review.Vote{
 		ReviewID: reviewID, UserID: userID, VoteType: review.VoteDislike,
 		CreatedAt: time.Now(), UpdatedAt: time.Now(),
 	})
@@ -271,11 +253,11 @@ func TestVoteRepository_MultipleUsers(t *testing.T) {
 		t.Fatalf("seed user2: %v", err)
 	}
 
-	repo.Save(ctx, &review.Vote{
+	saveVote(t, repo, ctx, &review.Vote{
 		ReviewID: reviewID, UserID: userID, VoteType: review.VoteLike,
 		CreatedAt: time.Now(), UpdatedAt: time.Now(),
 	})
-	repo.Save(ctx, &review.Vote{
+	saveVote(t, repo, ctx, &review.Vote{
 		ReviewID: reviewID, UserID: e2.ID, VoteType: review.VoteLike,
 		CreatedAt: time.Now(), UpdatedAt: time.Now(),
 	})
@@ -286,7 +268,9 @@ func TestVoteRepository_MultipleUsers(t *testing.T) {
 		t.Errorf("LikeCount with two users: got %d, want 2", re.LikeCount)
 	}
 
-	repo.Delete(ctx, reviewID, userID)
+	if err := repo.Delete(ctx, reviewID, userID); err != nil {
+		t.Fatalf("Delete: %v", err)
+	}
 
 	db.Where("id = ?", reviewID).Take(&re)
 	if re.LikeCount != 1 {

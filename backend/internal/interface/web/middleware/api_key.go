@@ -21,7 +21,7 @@ func SystemAPIKeyAuth() gin.HandlerFunc {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing authorization header"})
 			return
 		}
-		if !strings.HasPrefix(header, PrefixBearer) {
+		if _, ok := strings.CutPrefix(header, PrefixBearer); !ok {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid authorization format"})
 			return
 		}
@@ -48,8 +48,9 @@ func bearerToken(c *gin.Context) string {
 	if header == "" {
 		return ""
 	}
-	if !strings.HasPrefix(header, PrefixBearer) {
+	token, ok := strings.CutPrefix(header, PrefixBearer)
+	if !ok {
 		return ""
 	}
-	return strings.TrimSpace(strings.TrimPrefix(header, PrefixBearer))
+	return strings.TrimSpace(token)
 }

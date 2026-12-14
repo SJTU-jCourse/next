@@ -135,12 +135,11 @@ func (r *AccessTrackerRepository) flushUsers(ctx context.Context, records []acce
 	if len(records) == 0 {
 		return nil
 	}
-	if err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	if err := r.db.Transaction(func(tx *gorm.DB) error {
 		for _, record := range records {
-			if err := tx.WithContext(ctx).
-				Model(&UserEntity{}).
+			if _, err := gorm.G[UserEntity](tx).
 				Where("id = ? AND last_seen_at < ?", record.ID, record.At).
-				Update("last_seen_at", record.At).Error; err != nil {
+				Update(ctx, "last_seen_at", record.At); err != nil {
 				return err
 			}
 		}
@@ -155,12 +154,11 @@ func (r *AccessTrackerRepository) flushApiKeys(ctx context.Context, records []ac
 	if len(records) == 0 {
 		return nil
 	}
-	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
 		for _, record := range records {
-			if err := tx.WithContext(ctx).
-				Model(&ApiKeyEntity{}).
+			if _, err := gorm.G[ApiKeyEntity](tx).
 				Where("id = ? AND (last_used_at IS NULL OR last_used_at < ?)", record.ID, record.At).
-				Update("last_used_at", record.At).Error; err != nil {
+				Update(ctx, "last_used_at", record.At); err != nil {
 				return err
 			}
 		}

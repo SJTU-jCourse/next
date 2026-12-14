@@ -64,8 +64,7 @@ func (r *MockReviewRepository) Update(ctx context.Context, rv *Review, revision 
 		return r.OnUpdate(ctx, rv, revision)
 	}
 	r.ensureMap()
-	copy := *rv
-	r.Reviews[copy.ID] = &copy
+	r.Reviews[rv.ID] = new(*rv)
 	return nil
 }
 
@@ -100,8 +99,7 @@ func (r *MockReviewRepository) Get(ctx context.Context, reviewID int) (*Review, 
 	if !ok {
 		return nil, nil
 	}
-	copy := *rv
-	return &copy, nil
+	return new(*rv), nil
 }
 
 func (r *MockReviewRepository) ensureMap() {
@@ -131,12 +129,10 @@ func (r *MockVoteRepository) FindByReviewAndUser(ctx context.Context, reviewID, 
 		return r.OnFindByReviewAndUser(ctx, reviewID, userID)
 	}
 	if r.Existing != nil && r.Existing.ReviewID == reviewID && r.Existing.UserID == userID {
-		copy := *r.Existing
-		return &copy, nil
+		return new(*r.Existing), nil
 	}
 	if vote, ok := r.Votes[reviewID]; ok && vote.UserID == userID {
-		copy := vote
-		return &copy, nil
+		return new(vote), nil
 	}
 	return nil, nil
 }
@@ -167,12 +163,11 @@ func (r *MockVoteRepository) Save(ctx context.Context, vote *Vote) error {
 	if r.OnSave != nil {
 		return r.OnSave(ctx, vote)
 	}
-	copy := *vote
-	r.Existing = &copy
+	r.Existing = new(*vote)
 	if r.Votes == nil {
 		r.Votes = map[int]Vote{}
 	}
-	r.Votes[vote.ReviewID] = copy
+	r.Votes[vote.ReviewID] = *vote
 	return nil
 }
 

@@ -65,7 +65,7 @@ func (c *OAuthClient) Lessons(ctx context.Context, token *oauth2.Token, semester
 	if semester == "" {
 		return nil, domainjaccount.ErrSemesterRequired
 	}
-	endpoint, err := url.JoinPath(c.apiBaseURL, "v1", "me", "lessons", semester, "/")
+	endpoint, err := url.JoinPath(c.apiBaseURL, "v1", "me", "lessons", url.PathEscape(semester), "/")
 	if err != nil {
 		return nil, err
 	}

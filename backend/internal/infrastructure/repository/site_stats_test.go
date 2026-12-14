@@ -123,7 +123,7 @@ func TestSiteDailyStatRepository_UpsertAndFindByDateRange(t *testing.T) {
 	}
 }
 
-func seedStatPointRecord(t *testing.T, db *gorm.DB, userID, amount int, at time.Time) repository.UserPointRecordEntity {
+func seedStatPointRecord(t *testing.T, db *gorm.DB, userID, amount int, at time.Time) {
 	t.Helper()
 	e := repository.UserPointRecordEntity{
 		UserID:      userID,
@@ -135,7 +135,6 @@ func seedStatPointRecord(t *testing.T, db *gorm.DB, userID, amount int, at time.
 	if err := db.Create(&e).Error; err != nil {
 		t.Fatalf("seed stat point record: %v", err)
 	}
-	return e
 }
 
 func seedStatUser(t *testing.T, db *gorm.DB, username, email string, createdAt, lastSeenAt time.Time) repository.UserEntity {
@@ -172,7 +171,7 @@ func seedStatReview(t *testing.T, db *gorm.DB, courseID, userID int, at time.Tim
 	return e
 }
 
-func seedStatVote(t *testing.T, db *gorm.DB, reviewID, userID, voteType int, at time.Time) repository.ReviewVoteEntity {
+func seedStatVote(t *testing.T, db *gorm.DB, reviewID, userID, voteType int, at time.Time) {
 	t.Helper()
 	e := repository.ReviewVoteEntity{
 		ReviewID:  reviewID,
@@ -184,7 +183,6 @@ func seedStatVote(t *testing.T, db *gorm.DB, reviewID, userID, voteType int, at 
 	if err := db.Create(&e).Error; err != nil {
 		t.Fatalf("seed stat vote: %v", err)
 	}
-	return e
 }
 
 func upsertDailyStat(t *testing.T, ctx context.Context, repo *repository.SiteDailyStatRepository, date time.Time, base int64) {

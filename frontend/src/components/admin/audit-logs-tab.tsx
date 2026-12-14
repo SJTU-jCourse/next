@@ -45,6 +45,10 @@ const actionOptions = [
   { value: "review.update", label: "修改点评" },
   { value: "review.delete", label: "删除点评" },
   { value: "review.moderator_remark.update", label: "修改管理备注" },
+  { value: "course.hide", label: "隐藏课程" },
+  { value: "course.unhide", label: "恢复课程显示" },
+  { value: "teacher.hide", label: "隐藏教师全部课程" },
+  { value: "teacher.unhide", label: "恢复教师课程显示" },
 ]
 
 const actionLabels = Object.fromEntries(

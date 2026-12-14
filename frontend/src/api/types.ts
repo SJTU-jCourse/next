@@ -22,6 +22,8 @@ export interface TeacherDTO {
   name: string
   department: string
   title?: string
+  hidden_at?: string | null
+  hidden_reason?: string
 }
 
 export interface FilterItem {

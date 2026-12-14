@@ -82,7 +82,7 @@ func TestReviewQueryService_GetReviews_WithIgnoredCourses(t *testing.T) {
 
 	notifRepo := newFakeNotificationRepo()
 	ctx := context.Background()
-	notifRepo.SetLevel(ctx, 100, 2, course.NotificationLevelIgnored)
+	mustSetNotificationLevel(t, notifRepo, ctx, 2, course.NotificationLevelIgnored)
 
 	voteRepo := &review.MockVoteRepository{}
 	svc := application.NewReviewQueryService(reviewRepo, voteRepo, notifRepo)
@@ -160,8 +160,8 @@ func TestReviewQueryService_GetFollowedReviews(t *testing.T) {
 
 	notifRepo := newFakeNotificationRepo()
 	ctx := context.Background()
-	notifRepo.SetLevel(ctx, 100, 1, course.NotificationLevelFollow)
-	notifRepo.SetLevel(ctx, 100, 3, course.NotificationLevelFollow)
+	mustSetNotificationLevel(t, notifRepo, ctx, 1, course.NotificationLevelFollow)
+	mustSetNotificationLevel(t, notifRepo, ctx, 3, course.NotificationLevelFollow)
 
 	voteRepo := &review.MockVoteRepository{}
 	svc := application.NewReviewQueryService(reviewRepo, voteRepo, notifRepo)

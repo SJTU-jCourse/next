@@ -89,72 +89,75 @@ func newDailyStatEntity(s *stat.DailyStat) SiteDailyStatEntity {
 }
 
 func (r *SiteDailyStatRepository) Collect(ctx context.Context, periodStart, periodEnd time.Time) (stat.Metrics, error) {
-	var totalUsers int64
-	if err := r.db.WithContext(ctx).Model(&UserEntity{}).
-		Count(&totalUsers).Error; err != nil {
+	totalUsers, err := gorm.G[UserEntity](r.db).Count(ctx, "id")
+	if err != nil {
 		return nil, err
 	}
 
-	var totalReviews int64
-	if err := r.db.WithContext(ctx).Model(&ReviewEntity{}).
-		Count(&totalReviews).Error; err != nil {
+	totalReviews, err := gorm.G[ReviewEntity](r.db).Count(ctx, "id")
+	if err != nil {
 		return nil, err
 	}
 
-	var activeUsers int64
-	if err := r.db.WithContext(ctx).Model(&UserEntity{}).
+	activeUsers, err := gorm.G[UserEntity](r.db).
 		Where("last_seen_at >= ? AND last_seen_at < ?", periodStart, periodEnd).
-		Count(&activeUsers).Error; err != nil {
+		Count(ctx, "id")
+	if err != nil {
 		return nil, err
 	}
 
-	var newUsers int64
-	if err := r.db.WithContext(ctx).Model(&UserEntity{}).
+	newUsers, err := gorm.G[UserEntity](r.db).
 		Where("created_at >= ? AND created_at < ?", periodStart, periodEnd).
-		Count(&newUsers).Error; err != nil {
+		Count(ctx, "id")
+	if err != nil {
 		return nil, err
 	}
 
-	var newReviews int64
-	if err := r.db.WithContext(ctx).Model(&ReviewEntity{}).
+	newReviews, err := gorm.G[ReviewEntity](r.db).
 		Where("created_at >= ? AND created_at < ?", periodStart, periodEnd).
-		Count(&newReviews).Error; err != nil {
+		Count(ctx, "id")
+	if err != nil {
 		return nil, err
 	}
 
-	var reviewAuthors int64
-	if err := r.db.WithContext(ctx).Model(&ReviewEntity{}).
+	reviewAuthors, err := gorm.G[ReviewEntity](r.db).
 		Where("created_at >= ? AND created_at < ?", periodStart, periodEnd).
-		Distinct("user_id").Count(&reviewAuthors).Error; err != nil {
+		Distinct("user_id").
+		Count(ctx, "user_id")
+	if err != nil {
 		return nil, err
 	}
 
-	var newPointAmount int64
-	if err := r.db.WithContext(ctx).Model(&UserPointRecordEntity{}).
-		Select("COALESCE(SUM(amount), 0)").
+	var pointTotal struct {
+		Total int64
+	}
+	if err := gorm.G[UserPointRecordEntity](r.db).
+		Select("COALESCE(SUM(amount), 0) AS total").
 		Where("created_at >= ? AND created_at < ? AND amount > 0", periodStart, periodEnd).
-		Scan(&newPointAmount).Error; err != nil {
+		Scan(ctx, &pointTotal); err != nil {
 		return nil, err
 	}
+	newPointAmount := pointTotal.Total
 
-	var reviewedCourses int64
-	if err := r.db.WithContext(ctx).Model(&ReviewEntity{}).
+	reviewedCourses, err := gorm.G[ReviewEntity](r.db).
 		Where("created_at < ?", periodEnd).
-		Distinct("course_id").Count(&reviewedCourses).Error; err != nil {
+		Distinct("course_id").
+		Count(ctx, "course_id")
+	if err != nil {
 		return nil, err
 	}
 
-	var newLikes int64
-	if err := r.db.WithContext(ctx).Model(&ReviewVoteEntity{}).
+	newLikes, err := gorm.G[ReviewVoteEntity](r.db).
 		Where("updated_at >= ? AND updated_at < ? AND vote_type = ?", periodStart, periodEnd, 1).
-		Count(&newLikes).Error; err != nil {
+		Count(ctx, "review_id")
+	if err != nil {
 		return nil, err
 	}
 
-	var newDislikes int64
-	if err := r.db.WithContext(ctx).Model(&ReviewVoteEntity{}).
+	newDislikes, err := gorm.G[ReviewVoteEntity](r.db).
 		Where("updated_at >= ? AND updated_at < ? AND vote_type = ?", periodStart, periodEnd, -1).
-		Count(&newDislikes).Error; err != nil {
+		Count(ctx, "review_id")
+	if err != nil {
 		return nil, err
 	}
 
@@ -173,15 +176,14 @@ func (r *SiteDailyStatRepository) Collect(ctx context.Context, periodStart, peri
 }
 
 func (r *SiteDailyStatRepository) Upsert(ctx context.Context, s *stat.DailyStat) error {
-	if err := r.db.WithContext(ctx).
-		Clauses(clause.OnConflict{
-			Columns: []clause.Column{{Name: "stat_date"}},
-			DoUpdates: clause.AssignmentColumns([]string{
-				"metrics",
-				"generated_at",
-				"updated_at",
-			}),
-		}).Create(new(newDailyStatEntity(s))).Error; err != nil {
+	if err := gorm.G[SiteDailyStatEntity](r.db, clause.OnConflict{
+		Columns: []clause.Column{{Name: "stat_date"}},
+		DoUpdates: clause.AssignmentColumns([]string{
+			"metrics",
+			"generated_at",
+			"updated_at",
+		}),
+	}).Create(ctx, new(newDailyStatEntity(s))); err != nil {
 		return err
 	}
 	cacheDelete(ctx, r.cache, cacheKey("site_daily_stat", s.StatDate.Format(time.DateOnly)))
@@ -207,16 +209,14 @@ func (r *SiteDailyStatRepository) GetByDate(ctx context.Context, statDate time.T
 }
 
 func (r *SiteDailyStatRepository) FindByDateRange(ctx context.Context, filter stat.DailyStatFilter) ([]stat.DailyStatView, error) {
-	db := r.db.WithContext(ctx).Model(&SiteDailyStatEntity{}).
-		Where("stat_date >= ? AND stat_date <= ?", filter.StartDate, filter.EndDate)
-
-	db = db.Order(clause.OrderByColumn{
-		Column: clause.Column{Table: "site_daily_stats", Name: "stat_date"},
-		Desc:   true,
-	})
-
-	var entities []SiteDailyStatEntity
-	if err := db.Find(&entities).Error; err != nil {
+	entities, err := gorm.G[SiteDailyStatEntity](r.db).
+		Where("stat_date >= ? AND stat_date <= ?", filter.StartDate, filter.EndDate).
+		Order(clause.OrderByColumn{
+			Column: clause.Column{Table: "site_daily_stats", Name: "stat_date"},
+			Desc:   true,
+		}).
+		Find(ctx)
+	if err != nil {
 		return nil, err
 	}
 

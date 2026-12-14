@@ -25,7 +25,7 @@ func TestRequestIDUsesExistingHeader(t *testing.T) {
 		c.Status(http.StatusNoContent)
 	})
 
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 	req.Header.Set(requestid.HeaderRequestID, "existing-request-id")
 	rec := httptest.NewRecorder()
 
@@ -54,7 +54,7 @@ func TestRequestIDGeneratesMissingHeader(t *testing.T) {
 		c.Status(http.StatusNoContent)
 	})
 
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 	rec := httptest.NewRecorder()
 
 	router.ServeHTTP(rec, req)

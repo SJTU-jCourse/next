@@ -15,7 +15,7 @@ func TestNoStoreSetsCacheHeaders(t *testing.T) {
 	r.GET("/api/ping", func(c *gin.Context) { c.Status(http.StatusNoContent) })
 
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/api/ping", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/ping", nil)
 	r.ServeHTTP(w, req)
 
 	if got := w.Header().Get("Cache-Control"); got != "no-store, no-cache, must-revalidate, private" {

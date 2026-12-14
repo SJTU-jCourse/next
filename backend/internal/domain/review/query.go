@@ -46,6 +46,7 @@ type ReviewFilter struct {
 	Page             int
 	PageSize         int
 	WithCourse       bool
+	ExcludeHidden    bool
 }
 
 // Read model: review with eager-loaded course summary

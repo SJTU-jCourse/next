@@ -37,8 +37,7 @@ func (r *MockSystemRepository) Get(ctx context.Context, key string) (*SystemSett
 	if !ok {
 		return nil, nil
 	}
-	copy := *setting
-	return &copy, nil
+	return new(*setting), nil
 }
 
 func (r *MockSystemRepository) Save(ctx context.Context, setting *SystemSetting) error {
@@ -46,8 +45,7 @@ func (r *MockSystemRepository) Save(ctx context.Context, setting *SystemSetting)
 		return r.OnSave(ctx, setting)
 	}
 	r.ensureMap()
-	copy := *setting
-	r.Settings[setting.Key] = &copy
+	r.Settings[setting.Key] = new(*setting)
 	return nil
 }
 

@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -40,7 +41,7 @@ func (r *LoginAttemptRepository) Increment(ctx context.Context, email string, lo
 func (r *LoginAttemptRepository) Get(ctx context.Context, email string) (int, error) {
 	key := r.key(email)
 	val, err := r.client.Get(ctx, key).Int()
-	if err == redis.Nil {
+	if errors.Is(err, redis.Nil) {
 		return 0, nil
 	}
 	if err != nil {

@@ -341,7 +341,3 @@ func seedPointRecord(t *testing.T, db *gorm.DB, userID int, reason point.RecordR
 	}
 	return e
 }
-
-func ptrTime(t time.Time) *time.Time {
-	return &t
-}

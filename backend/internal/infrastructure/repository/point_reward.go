@@ -43,9 +43,9 @@ func newPointRewardDomain(e *PointRewardEntity) point.Reward {
 
 func (r *PointRepository) GrantReward(ctx context.Context, rewardID int, now time.Time) error {
 	var userID int
-	if err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var entity PointRewardEntity
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", rewardID).Take(&entity).Error; err != nil {
+	if err := r.db.Transaction(func(tx *gorm.DB) error {
+		entity, err := gorm.G[PointRewardEntity](tx, clause.Locking{Strength: "UPDATE"}).Where("id = ?", rewardID).Take(ctx)
+		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return nil
 			}
@@ -58,14 +58,18 @@ func (r *PointRepository) GrantReward(ctx context.Context, rewardID int, now tim
 			return nil
 		}
 
-		if err := tx.Create(new(newPointRecordEntity(reward.GrantRecord(now)))).Error; err != nil {
+		if err := gorm.G[UserPointRecordEntity](tx).Create(ctx, new(newPointRecordEntity(reward.GrantRecord(now)))); err != nil {
 			return err
 		}
 
-		return tx.Model(&PointRewardEntity{}).Where("id = ?", rewardID).Updates(map[string]any{
-			"status":     string(point.RewardStatusGranted),
-			"granted_at": now,
-		}).Error
+		_, err = gorm.G[PointRewardEntity](tx).
+			Where("id = ?", rewardID).
+			Set(clause.Assignments(map[string]any{
+				"status":     string(point.RewardStatusGranted),
+				"granted_at": now,
+			})).
+			Update(ctx)
+		return err
 	}); err != nil {
 		return err
 	}
@@ -80,12 +84,12 @@ func (r *PointRepository) RevokeRewardsBySources(ctx context.Context, sources []
 		return nil
 	}
 	userIDs := map[int]struct{}{}
-	if err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	if err := r.db.Transaction(func(tx *gorm.DB) error {
 		for _, source := range sources {
-			var entities []PointRewardEntity
-			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			entities, err := gorm.G[PointRewardEntity](tx, clause.Locking{Strength: "UPDATE"}).
 				Where("user_id = ? AND reason = ? AND source_type = ? AND source_key = ?", source.UserID, string(source.Reason), source.SourceType, source.SourceKey).
-				Find(&entities).Error; err != nil {
+				Find(ctx)
+			if err != nil {
 				return err
 			}
 
@@ -95,14 +99,18 @@ func (r *PointRepository) RevokeRewardsBySources(ctx context.Context, sources []
 				case point.RewardStatusCanceled:
 					continue
 				case point.RewardStatusPending:
-					if err := tx.Model(&PointRewardEntity{}).Where("id = ?", reward.ID).Update("status", string(point.RewardStatusCanceled)).Error; err != nil {
+					if _, err := gorm.G[PointRewardEntity](tx).
+						Where("id = ?", reward.ID).
+						Update(ctx, "status", string(point.RewardStatusCanceled)); err != nil {
 						return err
 					}
 				case point.RewardStatusGranted:
-					if err := tx.Create(new(newPointRecordEntity(reward.RevokeRecord(now)))).Error; err != nil {
+					if err := gorm.G[UserPointRecordEntity](tx).Create(ctx, new(newPointRecordEntity(reward.RevokeRecord(now)))); err != nil {
 						return err
 					}
-					if err := tx.Model(&PointRewardEntity{}).Where("id = ?", reward.ID).Update("status", string(point.RewardStatusCanceled)).Error; err != nil {
+					if _, err := gorm.G[PointRewardEntity](tx).
+						Where("id = ?", reward.ID).
+						Update(ctx, "status", string(point.RewardStatusCanceled)); err != nil {
 						return err
 					}
 				}

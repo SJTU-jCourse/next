@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -95,6 +96,7 @@ func parseList(raw string) []string {
 }
 
 func parseCSV(filepath string) ([]CSVRow, error) {
+	//nolint:gosec // CSV path is provided by the operator
 	f, err := os.Open(filepath)
 	if err != nil {
 		return nil, fmt.Errorf("open csv: %w", err)
@@ -125,7 +127,7 @@ func parseCSV(filepath string) ([]CSVRow, error) {
 	var rows []CSVRow
 	for {
 		record, err := r.Read()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {

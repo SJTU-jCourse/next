@@ -125,6 +125,5 @@ func copyAccount(acct *Account) *Account {
 	if acct == nil {
 		return nil
 	}
-	copy := *acct
-	return &copy
+	return new(*acct)
 }

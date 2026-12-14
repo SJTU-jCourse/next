@@ -2,7 +2,11 @@ package application
 
 import (
 	"context"
+	"strconv"
+	"strings"
+	"time"
 
+	"jcourse/internal/domain/audit"
 	"jcourse/internal/domain/auth"
 	"jcourse/internal/domain/course"
 )
@@ -49,6 +53,40 @@ func (s *CourseCommandService) UpdateModeratorRemark(ctx context.Context, u *aut
 		CourseID:        courseID,
 		ModeratorRemark: cmd.ModeratorRemark,
 	})
+}
+
+func (s *CourseCommandService) HideCourse(ctx context.Context, u *auth.User, courseID int, reason string) error {
+	if err := s.courseService.Hide(ctx, u, course.HideCourse{
+		CourseID: courseID,
+		Reason:   reason,
+	}); err != nil {
+		return err
+	}
+	audit.EnqueueLog(ctx, audit.Log{
+		OccurredAt:  time.Now(),
+		ActorUserID: u.ID,
+		Action:      audit.ActionCourseHide,
+		TargetType:  audit.TargetTypeCourse,
+		TargetID:    strconv.Itoa(courseID),
+		Details: audit.Details{
+			"reason": strings.TrimSpace(reason),
+		},
+	})
+	return nil
+}
+
+func (s *CourseCommandService) UnhideCourse(ctx context.Context, u *auth.User, courseID int) error {
+	if err := s.courseService.Unhide(ctx, u, courseID); err != nil {
+		return err
+	}
+	audit.EnqueueLog(ctx, audit.Log{
+		OccurredAt:  time.Now(),
+		ActorUserID: u.ID,
+		Action:      audit.ActionCourseUnhide,
+		TargetType:  audit.TargetTypeCourse,
+		TargetID:    strconv.Itoa(courseID),
+	})
+	return nil
 }
 
 func (s *CourseCommandService) SetNotificationLevel(ctx context.Context, userID, courseID int, level course.NotificationLevel) error {

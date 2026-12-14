@@ -5,6 +5,7 @@ package application
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 
 	"jcourse/internal/domain/account/credential"
@@ -81,7 +82,7 @@ func TestAdminUserCommandServiceResetPasswordRejectsEmptyPassword(t *testing.T) 
 	svc := NewAdminUserCommandService(userRepo, accountRepo, hasher)
 
 	err := svc.ResetPassword(context.Background(), &auth.User{ID: 1, Role: auth.RoleSuperAdmin}, 2, "  ")
-	if err != credential.ErrPasswordRequired {
+	if !errors.Is(err, credential.ErrPasswordRequired) {
 		t.Fatalf("error = %v, want %v", err, credential.ErrPasswordRequired)
 	}
 }

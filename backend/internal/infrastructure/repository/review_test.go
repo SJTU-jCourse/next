@@ -800,13 +800,17 @@ func TestReviewRepository_FindRevisions(t *testing.T) {
 	r.Content = "第一次更新"
 	r.Rating = 4
 	r.UpdatedAt = time.Now()
-	repo.Update(ctx, r, rv1)
+	if err := repo.Update(ctx, r, rv1); err != nil {
+		t.Fatalf("Update first: %v", err)
+	}
 
 	rv2 := r.MakeRevision(user.ID)
 	r.Content = "第二次更新"
 	r.Rating = 3
 	r.UpdatedAt = time.Now()
-	repo.Update(ctx, r, rv2)
+	if err := repo.Update(ctx, r, rv2); err != nil {
+		t.Fatalf("Update second: %v", err)
+	}
 
 	revs, err := repo.FindRevisions(ctx, entity.ID)
 	if err != nil {

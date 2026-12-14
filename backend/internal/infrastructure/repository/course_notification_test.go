@@ -8,6 +8,19 @@ import (
 	"jcourse/internal/infrastructure/repository"
 )
 
+func mustSetNotificationLevel(
+	t *testing.T,
+	repo *repository.CourseNotificationRepository,
+	ctx context.Context,
+	userID, courseID int,
+	level course.NotificationLevel,
+) {
+	t.Helper()
+	if err := repo.SetLevel(ctx, userID, courseID, level); err != nil {
+		t.Fatalf("SetLevel: %v", err)
+	}
+}
+
 func TestCourseNotificationRepository_GetLevel(t *testing.T) {
 	db := newTestDB(t)
 	repo := repository.NewCourseNotificationRepository(db)
@@ -34,10 +47,7 @@ func TestCourseNotificationRepository_SetLevel(t *testing.T) {
 	cleanTables(t, db, "course_notifications")
 
 	t.Run("creates new record", func(t *testing.T) {
-		err := repo.SetLevel(ctx, 1, 1, course.NotificationLevelFollow)
-		if err != nil {
-			t.Fatalf("SetLevel: %v", err)
-		}
+		mustSetNotificationLevel(t, repo, ctx, 1, 1, course.NotificationLevelFollow)
 
 		level, err := repo.GetLevel(ctx, 1, 1)
 		if err != nil {
@@ -49,10 +59,7 @@ func TestCourseNotificationRepository_SetLevel(t *testing.T) {
 	})
 
 	t.Run("updates existing record", func(t *testing.T) {
-		err := repo.SetLevel(ctx, 1, 1, course.NotificationLevelIgnored)
-		if err != nil {
-			t.Fatalf("SetLevel: %v", err)
-		}
+		mustSetNotificationLevel(t, repo, ctx, 1, 1, course.NotificationLevelIgnored)
 
 		level, err := repo.GetLevel(ctx, 1, 1)
 		if err != nil {
@@ -64,10 +71,7 @@ func TestCourseNotificationRepository_SetLevel(t *testing.T) {
 	})
 
 	t.Run("resets to normal", func(t *testing.T) {
-		err := repo.SetLevel(ctx, 1, 1, course.NotificationLevelNormal)
-		if err != nil {
-			t.Fatalf("SetLevel: %v", err)
-		}
+		mustSetNotificationLevel(t, repo, ctx, 1, 1, course.NotificationLevelNormal)
 
 		level, err := repo.GetLevel(ctx, 1, 1)
 		if err != nil {
@@ -97,10 +101,10 @@ func TestCourseNotificationRepository_GetCoursesByLevel(t *testing.T) {
 	})
 
 	t.Run("returns followed courses", func(t *testing.T) {
-		repo.SetLevel(ctx, 1, 1, course.NotificationLevelFollow)
-		repo.SetLevel(ctx, 1, 2, course.NotificationLevelIgnored)
-		repo.SetLevel(ctx, 1, 3, course.NotificationLevelFollow)
-		repo.SetLevel(ctx, 2, 4, course.NotificationLevelFollow)
+		mustSetNotificationLevel(t, repo, ctx, 1, 1, course.NotificationLevelFollow)
+		mustSetNotificationLevel(t, repo, ctx, 1, 2, course.NotificationLevelIgnored)
+		mustSetNotificationLevel(t, repo, ctx, 1, 3, course.NotificationLevelFollow)
+		mustSetNotificationLevel(t, repo, ctx, 2, 4, course.NotificationLevelFollow)
 
 		ids, err := repo.GetCoursesByLevel(ctx, 1, course.NotificationLevelFollow)
 		if err != nil {
@@ -125,7 +129,7 @@ func TestCourseNotificationRepository_GetCoursesByLevel(t *testing.T) {
 	})
 
 	t.Run("does not return normal courses", func(t *testing.T) {
-		repo.SetLevel(ctx, 1, 5, course.NotificationLevelNormal)
+		mustSetNotificationLevel(t, repo, ctx, 1, 5, course.NotificationLevelNormal)
 		ids, err := repo.GetCoursesByLevel(ctx, 1, course.NotificationLevelNormal)
 		if err != nil {
 			t.Fatalf("GetCoursesByLevel: %v", err)

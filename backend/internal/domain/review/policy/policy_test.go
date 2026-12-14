@@ -91,8 +91,8 @@ func TestFrequencyPolicy_SameCourseAll(t *testing.T) {
 	if !errors.Is(err, policy.ErrSameCourseSpam) {
 		t.Fatalf("expected ErrSameCourseSpam, got %v", err)
 	}
-	var violation *review.FrequencyViolation
-	if !errors.As(err, &violation) {
+	violation, ok := errors.AsType[*review.FrequencyViolation](err)
+	if !ok {
 		t.Fatalf("expected FrequencyViolation, got %T", err)
 	}
 	if violation.Review != targetReview || violation.Course != targetCourse || violation.SuspendDuration != 2*time.Hour {
@@ -143,8 +143,8 @@ func TestFrequencyPolicy_SimilarContent(t *testing.T) {
 	if !errors.Is(err, policy.ErrSimilarContentDetected) {
 		t.Fatalf("expected ErrSimilarContentDetected, got %v", err)
 	}
-	var violation *review.FrequencyViolation
-	if !errors.As(err, &violation) {
+	violation, ok := errors.AsType[*review.FrequencyViolation](err)
+	if !ok {
 		t.Fatalf("expected FrequencyViolation, got %T", err)
 	}
 	if violation.Review != targetReview || violation.Course != targetCourse || violation.SuspendDuration != 3*time.Hour {

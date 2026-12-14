@@ -35,33 +35,36 @@ func newPointRecordEntity(r point.Record) UserPointRecordEntity {
 }
 
 func (r *PointRepository) CreateTransfer(ctx context.Context, t *point.Transfer, senderRecord point.Record, recipientRecord point.Record) error {
-	if err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var sender UserEntity
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", t.SenderUserID).Take(&sender).Error; err != nil {
+	if err := r.db.Transaction(func(tx *gorm.DB) error {
+		if _, err := gorm.G[UserEntity](tx, clause.Locking{Strength: "UPDATE"}).
+			Where("id = ?", t.SenderUserID).
+			Take(ctx); err != nil {
 			return err
 		}
 
-		var balance int64
-		if err := tx.Model(&UserPointRecordEntity{}).
+		var balance struct {
+			Total int64
+		}
+		if err := gorm.G[UserPointRecordEntity](tx).
 			Where("user_id = ?", t.SenderUserID).
-			Select("COALESCE(SUM(amount), 0)").
-			Scan(&balance).Error; err != nil {
+			Select("COALESCE(SUM(amount), 0) AS total").
+			Scan(ctx, &balance); err != nil {
 			return err
 		}
-		if balance+int64(t.SenderDelta) < 0 {
+		if balance.Total+int64(t.SenderDelta) < 0 {
 			return point.ErrInsufficientBalance
 		}
 
 		transferEntity := newPointTransferEntity(t)
-		if err := tx.Create(&transferEntity).Error; err != nil {
+		if err := gorm.G[PointTransferEntity](tx).Create(ctx, &transferEntity); err != nil {
 			return err
 		}
 		t.ID = transferEntity.ID
 
-		if err := tx.Create(new(newPointRecordEntity(senderRecord))).Error; err != nil {
+		if err := gorm.G[UserPointRecordEntity](tx).Create(ctx, new(newPointRecordEntity(senderRecord))); err != nil {
 			return err
 		}
-		return tx.Create(new(newPointRecordEntity(recipientRecord))).Error
+		return gorm.G[UserPointRecordEntity](tx).Create(ctx, new(newPointRecordEntity(recipientRecord)))
 	}); err != nil {
 		return err
 	}

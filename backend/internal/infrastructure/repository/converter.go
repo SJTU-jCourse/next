@@ -18,11 +18,13 @@ func int64ArrayToInts(values []int64) []int {
 
 func newTeacherView(e *TeacherEntity) *teacher.TeacherView {
 	return &teacher.TeacherView{
-		ID:         e.ID,
-		Code:       e.Code,
-		Name:       e.Name,
-		Department: e.Department,
-		Title:      e.Title,
+		ID:           e.ID,
+		Code:         e.Code,
+		Name:         e.Name,
+		Department:   e.Department,
+		Title:        e.Title,
+		HiddenAt:     e.HiddenAt,
+		HiddenReason: e.HiddenReason,
 	}
 }
 
@@ -62,6 +64,8 @@ func newCourseDetailViewFromEntity(e *CourseEntity) *course.CourseDetailView {
 		MainTeacherID:   e.MainTeacherID,
 		LastSemester:    e.LastSemester,
 		ModeratorRemark: e.ModeratorRemark,
+		HiddenAt:        e.HiddenAt,
+		HiddenReason:    e.HiddenReason,
 		TeacherIDs:      int64ArrayToInts(e.TeacherIDs),
 		Categories:      e.Categories,
 		Language:        e.Language,

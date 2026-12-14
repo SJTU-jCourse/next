@@ -422,7 +422,7 @@ func TestReviewCommandService_UpdateModeratorRemarkRequiresAdmin(t *testing.T) {
 	err := svc.UpdateModeratorRemark(context.Background(), &auth.User{ID: 10, Role: auth.RoleUser}, 1, &application.UpdateReviewModeratorRemarkCommand{
 		ModeratorRemark: "需要补充依据",
 	})
-	if err != review.ErrUserCannotModerate {
+	if !errors.Is(err, review.ErrUserCannotModerate) {
 		t.Fatalf("non-admin UpdateModeratorRemark error = %v, want %v", err, review.ErrUserCannotModerate)
 	}
 

@@ -167,7 +167,7 @@ func setDefaults(v *viper.Viper) {
 	setSectionDefaults(v, "api_key", map[string]any{
 		"snowflake_node_id": auth.DefaultApiKeyConfig.SnowflakeNodeID,
 	})
-	setSectionDefaults(v, "jaccount", map[string]any{
+	setSectionDefaults(v, "jaccount", map[string]any{ //nolint:gosec // public OAuth endpoints, not credentials
 		"authorize_url":       "https://jaccount.sjtu.edu.cn/oauth2/authorize",
 		"token_url":           "https://jaccount.sjtu.edu.cn/oauth2/token",
 		"api_base_url":        "https://api.sjtu.edu.cn/",

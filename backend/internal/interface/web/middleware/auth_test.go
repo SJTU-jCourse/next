@@ -24,7 +24,7 @@ func TestRequireAuthReusesResolvedSessionUser(t *testing.T) {
 	currentUserSvc := auth.NewCurrentUserService(repo)
 	apiKeyRepo := &auth.MockApiKeyRepository{}
 	apiKeySvc := auth.NewApiKeyService(apiKeyRepo, apiKeyRepo, auth.DefaultApiKeyConfig)
-	sessionAuth := testMiddlewareSessionAuth(7, "password-hash")
+	sessionAuth := testMiddlewareSessionAuth("password-hash")
 	authResolution := application.NewAuthResolutionService(currentUserSvc, apiKeySvc, nil, sessionAuth)
 	r := gin.New()
 	r.Use(sessions.Sessions("jcourse_session", filesession.NewStore(t.TempDir(), []byte("test-secret"))))
@@ -47,7 +47,7 @@ func TestRequireAuthReusesResolvedSessionUser(t *testing.T) {
 
 	cookieValue := captureSessionCookie(t, r)
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/protected", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/protected", nil)
 	req.Header.Set("Cookie", cookieValue)
 	r.ServeHTTP(w, req)
 
@@ -72,7 +72,7 @@ func TestResolveCurrentUserWithUserAPIKey(t *testing.T) {
 		auth.NewCurrentUserService(userRepo),
 		auth.NewApiKeyService(apiKeyRepo, apiKeyRepo, auth.DefaultApiKeyConfig),
 		tracker,
-		testMiddlewareSessionAuth(7, "password-hash"),
+		testMiddlewareSessionAuth("password-hash"),
 	)))
 	r.GET("/protected", RequireAuth(), func(c *gin.Context) {
 		u := auth.GetUserFromCtx(c.Request.Context())
@@ -84,7 +84,7 @@ func TestResolveCurrentUserWithUserAPIKey(t *testing.T) {
 	})
 
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/protected", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/protected", nil)
 	req.Header.Set(HeaderAuthorization, PrefixBearer+credential.Key())
 	r.ServeHTTP(w, req)
 
@@ -118,7 +118,7 @@ func TestResolveCurrentUserWithSystemAPIKey(t *testing.T) {
 		auth.NewCurrentUserService(userRepo),
 		auth.NewApiKeyService(apiKeyRepo, apiKeyRepo, auth.DefaultApiKeyConfig),
 		tracker,
-		testMiddlewareSessionAuth(7, "password-hash"),
+		testMiddlewareSessionAuth("password-hash"),
 	)))
 	r.GET("/protected", RequireAuth(), func(c *gin.Context) {
 		u := auth.GetUserFromCtx(c.Request.Context())
@@ -130,7 +130,7 @@ func TestResolveCurrentUserWithSystemAPIKey(t *testing.T) {
 	})
 
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/protected", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/protected", nil)
 	req.Header.Set(HeaderAuthorization, PrefixBearer+credential.Key())
 	r.ServeHTTP(w, req)
 
@@ -166,7 +166,7 @@ func TestResolveCurrentUserRejectsSuspendedSessionUser(t *testing.T) {
 	currentUserSvc := auth.NewCurrentUserService(repo)
 	apiKeyRepo := &auth.MockApiKeyRepository{}
 	apiKeySvc := auth.NewApiKeyService(apiKeyRepo, apiKeyRepo, auth.DefaultApiKeyConfig)
-	sessionAuth := testMiddlewareSessionAuth(7, "password-hash")
+	sessionAuth := testMiddlewareSessionAuth("password-hash")
 	authResolution := application.NewAuthResolutionService(currentUserSvc, apiKeySvc, nil, sessionAuth)
 	r := gin.New()
 	r.Use(sessions.Sessions("jcourse_session", filesession.NewStore(t.TempDir(), []byte("test-secret"))))
@@ -189,7 +189,7 @@ func TestResolveCurrentUserRejectsSuspendedSessionUser(t *testing.T) {
 
 	cookieValue := captureSessionCookie(t, r)
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/protected", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/protected", nil)
 	req.Header.Set("Cookie", cookieValue)
 	r.ServeHTTP(w, req)
 
@@ -202,7 +202,7 @@ func TestResolveCurrentUserClearsInvalidSessionHash(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	repo := auth.NewMockUserRepository(map[int]*auth.User{7: {ID: 7, Role: auth.RoleUser}})
-	sessionAuth := testMiddlewareSessionAuth(7, "current-password-hash")
+	sessionAuth := testMiddlewareSessionAuth("current-password-hash")
 	authResolution := application.NewAuthResolutionService(
 		auth.NewCurrentUserService(repo),
 		auth.NewApiKeyService(&auth.MockApiKeyRepository{}, &auth.MockApiKeyRepository{}, auth.DefaultApiKeyConfig),
@@ -225,7 +225,7 @@ func TestResolveCurrentUserClearsInvalidSessionHash(t *testing.T) {
 
 	cookieValue := captureSessionCookie(t, r)
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/protected", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/protected", nil)
 	req.Header.Set("Cookie", cookieValue)
 	r.ServeHTTP(w, req)
 
@@ -233,7 +233,7 @@ func TestResolveCurrentUserClearsInvalidSessionHash(t *testing.T) {
 		t.Fatalf("status = %d, want %d", w.Code, http.StatusUnauthorized)
 	}
 	res := w.Result()
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	cookies := res.Cookies()
 	if len(cookies) == 0 || cookies[0].MaxAge >= 0 {
 		t.Fatalf("expected expired session cookie, got %+v", cookies)
@@ -273,7 +273,7 @@ func TestRequireSelfOrAdmin(t *testing.T) {
 			})
 
 			w := httptest.NewRecorder()
-			req := httptest.NewRequest(http.MethodGet, tt.path, nil)
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, tt.path, nil)
 			r.ServeHTTP(w, req)
 
 			if w.Code != tt.wantStatus {
@@ -311,7 +311,7 @@ func TestRequireSuperAdmin(t *testing.T) {
 			})
 
 			w := httptest.NewRecorder()
-			req := httptest.NewRequest(http.MethodPut, "/admin/user/7/admin", nil)
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodPut, "/admin/user/7/admin", nil)
 			r.ServeHTTP(w, req)
 
 			if w.Code != tt.wantStatus {
@@ -331,14 +331,14 @@ func TestCSRFMiddleware(t *testing.T) {
 	r.POST("/protected", func(c *gin.Context) { c.Status(http.StatusNoContent) })
 
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/protected", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/protected", nil)
 	r.ServeHTTP(w, req)
 	if w.Code != http.StatusForbidden {
 		t.Fatalf("post without csrf status = %d, want %d", w.Code, http.StatusForbidden)
 	}
 
 	w = httptest.NewRecorder()
-	req = httptest.NewRequest(http.MethodGet, "/csrf", nil)
+	req = httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/csrf", nil)
 	r.ServeHTTP(w, req)
 	if w.Code != http.StatusNoContent {
 		t.Fatalf("csrf status = %d, want %d", w.Code, http.StatusNoContent)
@@ -350,7 +350,7 @@ func TestCSRFMiddleware(t *testing.T) {
 	csrfCookie := firstCookie(t, w.Result())
 
 	w = httptest.NewRecorder()
-	req = httptest.NewRequest(http.MethodPost, "/protected", nil)
+	req = httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/protected", nil)
 	req.Header.Set("Cookie", csrfCookie)
 	req.Header.Set(csrfHeader, token)
 	r.ServeHTTP(w, req)
@@ -383,7 +383,7 @@ func TestSetSessionUserIDClearsExistingSessionState(t *testing.T) {
 	r.POST("/protected", CSRF(), func(c *gin.Context) { c.Status(http.StatusNoContent) })
 
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/csrf", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/csrf", nil)
 	r.ServeHTTP(w, req)
 	if w.Code != http.StatusNoContent {
 		t.Fatalf("csrf setup status = %d, want %d", w.Code, http.StatusNoContent)
@@ -391,7 +391,7 @@ func TestSetSessionUserIDClearsExistingSessionState(t *testing.T) {
 	oldCookie := firstCookie(t, w.Result())
 
 	w = httptest.NewRecorder()
-	req = httptest.NewRequest(http.MethodGet, "/login-session", nil)
+	req = httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/login-session", nil)
 	req.Header.Set("Cookie", oldCookie)
 	r.ServeHTTP(w, req)
 	if w.Code != http.StatusNoContent {
@@ -400,7 +400,7 @@ func TestSetSessionUserIDClearsExistingSessionState(t *testing.T) {
 	newCookie := firstCookie(t, w.Result())
 
 	w = httptest.NewRecorder()
-	req = httptest.NewRequest(http.MethodPost, "/protected", nil)
+	req = httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/protected", nil)
 	req.Header.Set("Cookie", newCookie)
 	req.Header.Set(csrfHeader, "attacker-token")
 	r.ServeHTTP(w, req)
@@ -431,14 +431,14 @@ func TestClearSessionExpiresCookie(t *testing.T) {
 
 	cookieValue := captureSessionCookie(t, r)
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/logout", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/logout", nil)
 	req.Header.Set("Cookie", cookieValue)
 	r.ServeHTTP(w, req)
 	if w.Code != http.StatusNoContent {
 		t.Fatalf("logout status = %d, want %d", w.Code, http.StatusNoContent)
 	}
 	res := w.Result()
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	cookies := res.Cookies()
 	if len(cookies) == 0 {
 		t.Fatal("expected expired session cookie")
@@ -448,9 +448,9 @@ func TestClearSessionExpiresCookie(t *testing.T) {
 	}
 }
 
-func testMiddlewareSessionAuth(userID int, passwordHash string) *auth.SessionAuthService {
+func testMiddlewareSessionAuth(passwordHash string) *auth.SessionAuthService {
 	repo := identity.NewMockRepository(nil)
-	repo.PutAccount("", &identity.Account{ID: userID, PasswordHash: passwordHash})
+	repo.PutAccount("", &identity.Account{ID: 7, PasswordHash: passwordHash})
 	return auth.NewSessionAuthService(repo, "test-session-secret")
 }
 
@@ -458,13 +458,13 @@ func captureSessionCookie(t *testing.T, r http.Handler) string {
 	t.Helper()
 
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/login-session", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/login-session", nil)
 	r.ServeHTTP(w, req)
 	if w.Code != http.StatusNoContent {
 		t.Fatalf("session setup status = %d, want %d", w.Code, http.StatusNoContent)
 	}
 	res := w.Result()
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	return firstCookie(t, res)
 }
 

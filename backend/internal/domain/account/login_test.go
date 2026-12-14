@@ -15,7 +15,7 @@ import (
 func TestLoginService_LoginLockedAfterMaxAttempts(t *testing.T) {
 	hasher := credential.NewDjangoPBKDF2SHA256PasswordHasher(credential.PasswordHashConfig{Iterations: 1})
 	password, _ := hasher.Hash("secret")
-	username := mustUsernameFromEmail(t, "alice@example.edu")
+	username := mustUsernameFromEmail(t)
 	repo := identity.NewMockRepository(map[string]*identity.Account{username: {ID: 1, Username: username, PasswordHash: password}})
 	attempts := security.NewMockLoginAttemptRepository(map[string]int{"alice@example.edu": 5})
 	svc := NewLoginService(repo, hasher, attempts, testUsernameDeriver())
@@ -29,7 +29,7 @@ func TestLoginService_LoginLockedAfterMaxAttempts(t *testing.T) {
 func TestLoginService_LoginNotLockedWhenBelowMax(t *testing.T) {
 	hasher := credential.NewDjangoPBKDF2SHA256PasswordHasher(credential.PasswordHashConfig{Iterations: 1})
 	password, _ := hasher.Hash("secret")
-	username := mustUsernameFromEmail(t, "alice@example.edu")
+	username := mustUsernameFromEmail(t)
 	repo := identity.NewMockRepository(map[string]*identity.Account{username: {ID: 1, Username: username, PasswordHash: password}})
 	attempts := security.NewMockLoginAttemptRepository(map[string]int{"alice@example.edu": 4})
 	svc := NewLoginService(repo, hasher, attempts, testUsernameDeriver())
@@ -46,7 +46,7 @@ func TestLoginService_LoginNotLockedWhenBelowMax(t *testing.T) {
 func TestLoginService_FailedLoginIncrementsAttempts(t *testing.T) {
 	hasher := credential.NewDjangoPBKDF2SHA256PasswordHasher(credential.PasswordHashConfig{Iterations: 1})
 	password, _ := hasher.Hash("secret")
-	username := mustUsernameFromEmail(t, "alice@example.edu")
+	username := mustUsernameFromEmail(t)
 	repo := identity.NewMockRepository(map[string]*identity.Account{username: {ID: 1, Username: username, PasswordHash: password}})
 	attempts := security.NewMockLoginAttemptRepository(map[string]int{})
 	svc := NewLoginService(repo, hasher, attempts, testUsernameDeriver())
@@ -55,8 +55,8 @@ func TestLoginService_FailedLoginIncrementsAttempts(t *testing.T) {
 	if !errors.Is(err, security.ErrInvalidCredentials) {
 		t.Fatalf("Login error = %v, want ErrInvalidCredentials", err)
 	}
-	var appErr *apperr.AppError
-	if !errors.As(err, &appErr) {
+	appErr, ok := errors.AsType[*apperr.AppError](err)
+	if !ok {
 		t.Fatalf("Login error = %T, want AppError", err)
 	}
 	if appErr.Msg != "邮箱或密码错误，还有 4 次尝试机会" {
@@ -68,7 +68,7 @@ func TestLoginService_FailedLoginIncrementsAttempts(t *testing.T) {
 }
 
 func TestLoginService_LoginRejectsAccountWithoutPassword(t *testing.T) {
-	username := mustUsernameFromEmail(t, "alice@example.edu")
+	username := mustUsernameFromEmail(t)
 	repo := identity.NewMockRepository(map[string]*identity.Account{username: {ID: 1, Username: username, PasswordHash: ""}})
 	attempts := security.NewMockLoginAttemptRepository(map[string]int{})
 	svc := NewLoginService(repo, credential.NewDjangoPBKDF2SHA256PasswordHasher(credential.PasswordHashConfig{Iterations: 1}), attempts, testUsernameDeriver())
@@ -85,7 +85,7 @@ func TestLoginService_LoginRejectsAccountWithoutPassword(t *testing.T) {
 func TestLoginService_SuccessfulLoginResetsAttempts(t *testing.T) {
 	hasher := credential.NewDjangoPBKDF2SHA256PasswordHasher(credential.PasswordHashConfig{Iterations: 1})
 	password, _ := hasher.Hash("secret")
-	username := mustUsernameFromEmail(t, "alice@example.edu")
+	username := mustUsernameFromEmail(t)
 	repo := identity.NewMockRepository(map[string]*identity.Account{username: {ID: 1, Username: username, PasswordHash: password}})
 	attempts := security.NewMockLoginAttemptRepository(map[string]int{"alice@example.edu": 3})
 	svc := NewLoginService(repo, hasher, attempts, testUsernameDeriver())
@@ -102,7 +102,7 @@ func TestLoginService_SuccessfulLoginResetsAttempts(t *testing.T) {
 func TestLoginService_ConfigControlsLockout(t *testing.T) {
 	hasher := credential.NewDjangoPBKDF2SHA256PasswordHasher(credential.PasswordHashConfig{Iterations: 1})
 	password, _ := hasher.Hash("secret")
-	username := mustUsernameFromEmail(t, "alice@example.edu")
+	username := mustUsernameFromEmail(t)
 	repo := identity.NewMockRepository(map[string]*identity.Account{username: {ID: 1, Username: username, PasswordHash: password}})
 	attempts := security.NewMockLoginAttemptRepository(map[string]int{"alice@example.edu": 999})
 	svc := NewLoginService(repo, hasher, attempts, testUsernameDeriver())
@@ -115,7 +115,7 @@ func TestLoginService_ConfigControlsLockout(t *testing.T) {
 
 func TestLoginService_LockoutTriggersOnNthFailure(t *testing.T) {
 	hasher := credential.NewDjangoPBKDF2SHA256PasswordHasher(credential.PasswordHashConfig{Iterations: 1})
-	username := mustUsernameFromEmail(t, "alice@example.edu")
+	username := mustUsernameFromEmail(t)
 	repo := identity.NewMockRepository(map[string]*identity.Account{username: {ID: 1, Username: username, PasswordHash: "irrelevant"}})
 	attempts := security.NewMockLoginAttemptRepository(map[string]int{})
 	svc := NewLoginService(repo, hasher, attempts, testUsernameDeriver())
@@ -139,9 +139,9 @@ func testLoginConfig() LoginConfig {
 	return LoginConfig{MaxAttempts: 5, Lockout: 15 * time.Minute}
 }
 
-func mustUsernameFromEmail(t *testing.T, email string) string {
+func mustUsernameFromEmail(t *testing.T) string {
 	t.Helper()
-	username, err := testUsernameDeriver().UsernameFromEmail(email)
+	username, err := testUsernameDeriver().UsernameFromEmail("alice@example.edu")
 	if err != nil {
 		t.Fatalf("UsernameFromEmail: %v", err)
 	}

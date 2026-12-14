@@ -52,7 +52,7 @@ func TestLoadEnrollmentSyncStateTTL(t *testing.T) {
 			})
 
 			w := httptest.NewRecorder()
-			req := httptest.NewRequest(http.MethodGet, "/state", nil)
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/state", nil)
 			r.ServeHTTP(w, req)
 
 			if w.Code != http.StatusNoContent {

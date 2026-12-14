@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/lib/pq"
 	"github.com/redis/go-redis/v9"
@@ -11,6 +12,13 @@ import (
 
 	"jcourse/internal/domain/course"
 )
+
+const visibleCourseCondition = `courses.hidden_at IS NULL AND NOT EXISTS (
+	SELECT 1
+	FROM teachers AS hidden_teacher
+	WHERE hidden_teacher.id = courses.main_teacher_id
+	  AND hidden_teacher.hidden_at IS NOT NULL
+)`
 
 type CourseRepository struct {
 	db           *gorm.DB
@@ -74,6 +82,9 @@ func (r *CourseRepository) applyFilter(db gorm.ChainInterface[CourseEntity], f c
 	if len(f.TargetYears) > 0 {
 		db = db.Where("courses.target_years && ?", pq.StringArray(f.TargetYears))
 	}
+	if f.ExcludeHidden {
+		db = db.Where(visibleCourseCondition)
+	}
 	return db
 }
 
@@ -109,7 +120,7 @@ func (r *CourseRepository) applyPagination(db gorm.ChainInterface[CourseEntity],
 
 func (r *CourseRepository) RefreshRatingScores(ctx context.Context, config course.RatingScoreConfig) error {
 	priorCount := config.Normalized().PriorCount
-	if err := r.db.WithContext(ctx).Exec(`
+	if err := gorm.G[CourseEntity](r.db).Exec(ctx, `
 		WITH global_rating AS (
 			SELECT COALESCE(AVG(rating), 0)::double precision AS avg_rating
 			FROM reviews
@@ -139,7 +150,7 @@ func (r *CourseRepository) RefreshRatingScores(ctx context.Context, config cours
 			rating_score = computed.rating_score
 		FROM computed
 		WHERE computed.id = c.id
-	`, priorCount, priorCount).Error; err != nil {
+	`, priorCount, priorCount); err != nil {
 		return err
 	}
 	cacheDeletePattern(ctx, r.cache, cacheKey("course", "*"))
@@ -303,13 +314,46 @@ func (r *CourseRepository) GetDetail(ctx context.Context, courseID int) (*course
 }
 
 func (r *CourseRepository) UpdateModeratorRemark(ctx context.Context, courseID int, moderatorRemark string) error {
-	if err := r.db.WithContext(ctx).Model(&CourseEntity{}).
+	if _, err := gorm.G[CourseEntity](r.db).
 		Where("id = ?", courseID).
-		Update("moderator_remark", moderatorRemark).Error; err != nil {
+		Update(ctx, "moderator_remark", moderatorRemark); err != nil {
 		return err
 	}
 	cacheDelete(ctx, r.cache, cacheKey("course", courseID), cacheKey("course", courseID, "detail"))
 	return nil
+}
+
+func (r *CourseRepository) HideCourse(ctx context.Context, courseID int, reason string) error {
+	if _, err := gorm.G[CourseEntity](r.db).
+		Where("id = ?", courseID).
+		Set(clause.Assignments(map[string]any{
+			"hidden_at":     time.Now(),
+			"hidden_reason": reason,
+		})).
+		Update(ctx); err != nil {
+		return err
+	}
+	r.invalidateVisibilityCaches(ctx)
+	return nil
+}
+
+func (r *CourseRepository) UnhideCourse(ctx context.Context, courseID int) error {
+	if _, err := gorm.G[CourseEntity](r.db).
+		Where("id = ?", courseID).
+		Set(clause.Assignments(map[string]any{
+			"hidden_at":     nil,
+			"hidden_reason": "",
+		})).
+		Update(ctx); err != nil {
+		return err
+	}
+	r.invalidateVisibilityCaches(ctx)
+	return nil
+}
+
+func (r *CourseRepository) invalidateVisibilityCaches(ctx context.Context) {
+	cacheDeletePattern(ctx, r.cache, cacheKey("course", "*"))
+	cacheDeletePattern(ctx, r.cache, cacheKey("review", "find_by", "count", "*"))
 }
 
 func (r *CourseRepository) GetFilters(ctx context.Context) (*course.CourseFilters, error) {
@@ -319,54 +363,70 @@ func (r *CourseRepository) GetFilters(ctx context.Context) (*course.CourseFilter
 	}
 
 	var credits []course.FilterItem
-	if err := r.db.WithContext(ctx).Model(&CourseEntity{}).
+	if err := gorm.G[CourseEntity](r.db).
 		Select("CAST(credit AS TEXT) AS name, COUNT(*) AS count").
+		Where(visibleCourseCondition).
 		Group("credit").Order("credit").
-		Scan(&credits).Error; err != nil {
+		Scan(ctx, &credits); err != nil {
 		return nil, err
 	}
 
 	var departments []course.FilterItem
-	if err := r.db.WithContext(ctx).Model(&CourseEntity{}).
+	if err := gorm.G[CourseEntity](r.db).
 		Select("department AS name, COUNT(*) AS count").
+		Where(visibleCourseCondition).
 		Group("department").Order("department").
-		Scan(&departments).Error; err != nil {
+		Scan(ctx, &departments); err != nil {
 		return nil, err
 	}
 
 	var categories []course.FilterItem
-	if err := r.db.WithContext(ctx).Model(&CourseEntity{}).
-		Select("category AS name, COUNT(*) AS count").
-		Joins("CROSS JOIN LATERAL unnest(courses.categories) AS category").
-		Group("category").Order("category").
-		Scan(&categories).Error; err != nil {
+	if err := gorm.G[CourseEntity](r.db).Raw(`
+		SELECT category AS name, COUNT(*) AS count
+		FROM courses
+		CROSS JOIN LATERAL unnest(courses.categories) AS category
+		WHERE `+visibleCourseCondition+`
+		GROUP BY category
+		ORDER BY category
+	`).Scan(ctx, &categories); err != nil {
 		return nil, err
 	}
 
 	var targetYears []course.FilterItem
-	if err := r.db.WithContext(ctx).Model(&CourseEntity{}).
-		Select("year AS name, COUNT(*) AS count").
-		Joins("CROSS JOIN LATERAL unnest(courses.target_years) AS year").
-		Group("year").Order("year DESC").
-		Scan(&targetYears).Error; err != nil {
+	if err := gorm.G[CourseEntity](r.db).Raw(`
+		SELECT year AS name, COUNT(*) AS count
+		FROM courses
+		CROSS JOIN LATERAL unnest(courses.target_years) AS year
+		WHERE `+visibleCourseCondition+`
+		GROUP BY year
+		ORDER BY year DESC
+	`).Scan(ctx, &targetYears); err != nil {
 		return nil, err
 	}
 
 	var languages []course.FilterItem
-	if err := r.db.WithContext(ctx).Model(&CourseEntity{}).
+	if err := gorm.G[CourseEntity](r.db).
 		Select("language AS name, COUNT(*) AS count").
 		Where("language != ''").
+		Where(visibleCourseCondition).
 		Group("language").Order("language").
-		Scan(&languages).Error; err != nil {
+		Scan(ctx, &languages); err != nil {
 		return nil, err
 	}
 
 	var semesters []course.FilterItem
-	if err := r.db.WithContext(ctx).Model(&OfferedCourseEntity{}).
+	if err := gorm.G[OfferedCourseEntity](r.db).
 		Select("semester AS name, COUNT(DISTINCT course_id) AS count").
 		Where("semester != ''").
+		Where(`NOT EXISTS (
+			SELECT 1
+			FROM courses AS hidden_course
+			LEFT JOIN teachers AS hidden_teacher ON hidden_teacher.id = hidden_course.main_teacher_id
+			WHERE hidden_course.id = offered_courses.course_id
+			  AND (hidden_course.hidden_at IS NOT NULL OR hidden_teacher.hidden_at IS NOT NULL)
+		)`).
 		Group("semester").Order("semester DESC").
-		Scan(&semesters).Error; err != nil {
+		Scan(ctx, &semesters); err != nil {
 		return nil, err
 	}
 

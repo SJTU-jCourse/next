@@ -1,9 +1,17 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 import {
   getTeacher,
   getTeacherFilters,
+  hideTeacher,
   listTeachers,
   listTeacherCourses,
+  unhideTeacher,
+  type HideTeacherCommand,
   type TeacherListFilter,
 } from "@/api/teacher"
 
@@ -39,5 +47,46 @@ export function useTeacherCourses(
     queryFn: () => listTeacherCourses(teacherID, filter),
     enabled: !!teacherID,
     placeholderData: keepPreviousData,
+  })
+}
+
+function invalidateTeacherVisibilityQueries(
+  queryClient: ReturnType<typeof useQueryClient>,
+  teacherID: number
+) {
+  void queryClient.invalidateQueries({ queryKey: ["teacher", teacherID] })
+  void queryClient.invalidateQueries({ queryKey: ["teachers"] })
+  void queryClient.invalidateQueries({ queryKey: ["teacher-filters"] })
+  void queryClient.invalidateQueries({ queryKey: ["teacher-courses"] })
+  void queryClient.invalidateQueries({ queryKey: ["course"] })
+  void queryClient.invalidateQueries({ queryKey: ["courses"] })
+  void queryClient.invalidateQueries({ queryKey: ["course-filters"] })
+  void queryClient.invalidateQueries({ queryKey: ["hot-courses"] })
+  void queryClient.invalidateQueries({ queryKey: ["reviews"] })
+}
+
+export function useHideTeacher() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      teacherID,
+      cmd,
+    }: {
+      teacherID: number
+      cmd: HideTeacherCommand
+    }) => hideTeacher(teacherID, cmd),
+    onSuccess: (_, { teacherID }) => {
+      invalidateTeacherVisibilityQueries(queryClient, teacherID)
+    },
+  })
+}
+
+export function useUnhideTeacher() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (teacherID: number) => unhideTeacher(teacherID),
+    onSuccess: (_, teacherID) => {
+      invalidateTeacherVisibilityQueries(queryClient, teacherID)
+    },
   })
 }

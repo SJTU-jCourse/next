@@ -35,7 +35,7 @@ func TestPointController_GetUserPoints(t *testing.T) {
 			r.GET("/api/user/:userID/point", ctrl.GetUserPoints)
 
 			w := httptest.NewRecorder()
-			req := httptest.NewRequest(http.MethodGet, "/api/user/"+tt.targetID+"/point?page=1&page_size=20", nil)
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/user/"+tt.targetID+"/point?page=1&page_size=20", nil)
 			r.ServeHTTP(w, req)
 
 			if w.Code != tt.wantStatus {
@@ -106,7 +106,7 @@ func TestPointController_GetPointsByEmail(t *testing.T) {
 
 	t.Run("missing email", func(t *testing.T) {
 		w := httptest.NewRecorder()
-		req := httptest.NewRequest(http.MethodGet, "/api/ext/point", nil)
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/ext/point", nil)
 		r.ServeHTTP(w, req)
 
 		if w.Code != http.StatusBadRequest {
@@ -116,7 +116,7 @@ func TestPointController_GetPointsByEmail(t *testing.T) {
 
 	t.Run("user not found", func(t *testing.T) {
 		w := httptest.NewRecorder()
-		req := httptest.NewRequest(http.MethodGet, "/api/ext/point?email=unknown@example.edu", nil)
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/ext/point?email=unknown@example.edu", nil)
 		r.ServeHTTP(w, req)
 
 		if w.Code != http.StatusNotFound {
@@ -126,7 +126,7 @@ func TestPointController_GetPointsByEmail(t *testing.T) {
 
 	t.Run("success", func(t *testing.T) {
 		w := httptest.NewRecorder()
-		req := httptest.NewRequest(http.MethodGet, "/api/ext/point?email="+email, nil)
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/ext/point?email="+email, nil)
 		r.ServeHTTP(w, req)
 
 		if w.Code != http.StatusOK {

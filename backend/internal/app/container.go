@@ -23,6 +23,7 @@ type ServiceContainer struct {
 	CourseCommand         *application.CourseCommandService
 	CourseEnrollmentQuery *application.CourseEnrollmentQueryService
 	TeacherQuery          *application.TeacherQueryService
+	TeacherCommand        *application.TeacherCommandService
 	PointQuery            *application.PointQueryService
 	PointRewardCommand    *application.PointRewardCommandService
 	SiteStatsQuery        *application.SiteStatsQueryService
@@ -98,6 +99,7 @@ func NewServiceContainer(conf config.AppConfig) *ServiceContainer {
 	)
 	courseEnrollmentQuery := application.NewCourseEnrollmentQueryService(courseEnrollmentRepo)
 	teacherQuery := application.NewTeacherQueryService(teacherRepo)
+	teacherCommand := application.NewTeacherCommandService(teacherRepo)
 	announcementQuery := application.NewAnnouncementQueryService(announcementRepo)
 	announcementService := announcement.NewService(announcementRepo)
 	pointQuery := application.NewPointQueryService(pointRepo, accountRepo, usernameDeriver)
@@ -154,6 +156,7 @@ func NewServiceContainer(conf config.AppConfig) *ServiceContainer {
 		CourseCommand:         courseCommand,
 		CourseEnrollmentQuery: courseEnrollmentQuery,
 		TeacherQuery:          teacherQuery,
+		TeacherCommand:        teacherCommand,
 		PointQuery:            pointQuery,
 		PointRewardCommand:    pointRewardCommand,
 		SiteStatsQuery:        siteStatsQuery,

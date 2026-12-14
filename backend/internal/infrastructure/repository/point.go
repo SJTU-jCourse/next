@@ -40,38 +40,40 @@ func (r *PointRepository) SumByUser(ctx context.Context, userID int) (int, error
 		return *cached, nil
 	}
 
-	var total int64
-	err := r.db.WithContext(ctx).
-		Model(&UserPointRecordEntity{}).
+	var total struct {
+		Total int64
+	}
+	err := gorm.G[UserPointRecordEntity](r.db).
 		Where("user_id = ?", userID).
-		Select("COALESCE(SUM(amount), 0)").
-		Scan(&total).Error
+		Select("COALESCE(SUM(amount), 0) AS total").
+		Scan(ctx, &total)
 	if err != nil {
 		return 0, err
 	}
-	result := int(total)
+	result := int(total.Total)
 	cacheSetJSON(ctx, r.cache, key, result)
 	return result, nil
 }
 
 func (r *PointRepository) FindRecordsByUser(ctx context.Context, filter point.RecordFilter) ([]point.Record, int64, error) {
-	db := r.db.WithContext(ctx).
-		Model(&UserPointRecordEntity{}).
-		Where("user_id = ?", filter.UserID)
+	base := func() gorm.ChainInterface[UserPointRecordEntity] {
+		return gorm.G[UserPointRecordEntity](r.db).Where("user_id = ?", filter.UserID)
+	}
 
-	var total int64
-	if err := db.Count(&total).Error; err != nil {
+	total, err := base().Count(ctx, "id")
+	if err != nil {
 		return nil, 0, err
 	}
 
-	db = db.Order(clause.OrderByColumn{Column: clause.Column{Name: "created_at"}, Desc: true}).
+	db := base().
+		Order(clause.OrderByColumn{Column: clause.Column{Name: "created_at"}, Desc: true}).
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "id"}, Desc: true})
 	if filter.Page > 0 && filter.PageSize > 0 {
 		db = db.Offset((filter.Page - 1) * filter.PageSize).Limit(filter.PageSize)
 	}
 
-	var entities []UserPointRecordEntity
-	if err := db.Find(&entities).Error; err != nil {
+	entities, err := db.Find(ctx)
+	if err != nil {
 		return nil, 0, err
 	}
 

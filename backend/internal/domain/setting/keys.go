@@ -10,7 +10,7 @@ const (
 	SystemSettingKeyAuthVerificationCodeInterval   = "auth.verification.code_interval"
 	SystemSettingKeyAuthVerificationCodeTTL        = "auth.verification.code_ttl"
 
-	SystemSettingKeyAPIKeyMaxUserKeys = "api_key.max_user_keys"
+	SystemSettingKeyAPIKeyMaxUserKeys = "api_key.max_user_keys" //nolint:gosec // setting key name, not a credential
 
 	SystemSettingKeyReviewVoteMaxDailyVotes              = "review.vote.max_daily_votes"
 	SystemSettingKeyReviewRewardCourseFirstReviewEnabled = "review.rewards.course_first_review_enabled"

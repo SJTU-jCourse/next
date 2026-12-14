@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -249,7 +250,7 @@ func performRateLimitRequest(r http.Handler, userID int) int {
 
 func performRateLimitRequestWithUser(r http.Handler, u *auth.User) int {
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/test", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/test", nil)
 	if u != nil {
 		req = req.WithContext(auth.WithUser(req.Context(), u))
 	}
@@ -259,7 +260,7 @@ func performRateLimitRequestWithUser(r http.Handler, u *auth.User) int {
 
 func performAnonymousRateLimitRequest(r http.Handler, ip string) int {
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/test", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/test", nil)
 	req.RemoteAddr = ip + ":1234"
 	r.ServeHTTP(w, req)
 	return w.Code
@@ -267,7 +268,7 @@ func performAnonymousRateLimitRequest(r http.Handler, ip string) int {
 
 func performAPIKeyRateLimitRequest(r http.Handler, apiKeyID int64) int {
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/test", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/test", nil)
 	req = req.WithContext(auth.WithApiKey(req.Context(), &auth.ApiKey{ID: apiKeyID, Role: auth.ApiKeyRoleSystem}))
 	r.ServeHTTP(w, req)
 	return w.Code
@@ -275,7 +276,7 @@ func performAPIKeyRateLimitRequest(r http.Handler, apiKeyID int64) int {
 
 func performUserAPIKeyRateLimitRequest(r http.Handler, apiKeyID int64, userID int) int {
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/test", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/test", nil)
 	req = req.WithContext(auth.WithApiKey(req.Context(), &auth.ApiKey{ID: apiKeyID, Role: auth.ApiKeyRoleUser, UserID: userID}))
 	r.ServeHTTP(w, req)
 	return w.Code

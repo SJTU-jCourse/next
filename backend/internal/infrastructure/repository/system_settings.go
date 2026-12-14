@@ -69,13 +69,13 @@ func (r *SystemSettingsRepository) Save(ctx context.Context, item *setting.Syste
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	err := r.db.WithContext(ctx).Clauses(clause.OnConflict{
+	err := gorm.G[SystemSettingsEntity](r.db, clause.OnConflict{
 		Columns: []clause.Column{{Name: "key"}},
 		DoUpdates: clause.Assignments(map[string]any{
 			"value":      e.Value,
 			"updated_at": e.UpdatedAt,
 		}),
-	}).Create(&e).Error
+	}).Create(ctx, &e)
 	if err != nil {
 		return err
 	}

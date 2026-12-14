@@ -46,7 +46,9 @@ func newTestDB(t *testing.T) *gorm.DB {
 		t.Fatalf("connect to postgres: %v", err)
 	}
 	sqlDB, _ := rootDB.DB()
-	defer sqlDB.Close()
+	defer func() {
+		_ = sqlDB.Close()
+	}()
 
 	rootDB.Exec(fmt.Sprintf("DROP DATABASE IF EXISTS %s", testDBName))
 	if err := rootDB.Exec(fmt.Sprintf("CREATE DATABASE %s", testDBName)).Error; err != nil {
@@ -71,7 +73,7 @@ func newTestDB(t *testing.T) *gorm.DB {
 
 	t.Cleanup(func() {
 		sqlDB2, _ := db.DB()
-		sqlDB2.Close()
+		_ = sqlDB2.Close()
 
 		rootDB2, err := gorm.Open(postgres.Open(rootDSN), &gorm.Config{
 			Logger: logger.Default.LogMode(logger.Silent),
@@ -82,7 +84,7 @@ func newTestDB(t *testing.T) *gorm.DB {
 		}
 		defer func() {
 			s, _ := rootDB2.DB()
-			s.Close()
+			_ = s.Close()
 		}()
 		rootDB2.Exec(fmt.Sprintf("DROP DATABASE IF EXISTS %s WITH (FORCE)", testDBName))
 	})
@@ -180,21 +182,6 @@ func seedCourse(t *testing.T, db *gorm.DB, teacherID int) repository.CourseEntit
 	return e
 }
 
-func seedOfferedCourse(t *testing.T, db *gorm.DB, courseID int, semester string) repository.OfferedCourseEntity {
-	t.Helper()
-	e := repository.OfferedCourseEntity{
-		CourseID:    courseID,
-		Semester:    semester,
-		Language:    "zh",
-		TargetYears: []string{"2022"},
-		Categories:  []string{"核心课"},
-	}
-	if err := db.Create(&e).Error; err != nil {
-		t.Fatalf("seed offered course: %v", err)
-	}
-	return e
-}
-
 func seedCourseRaw(t *testing.T, db *gorm.DB, code, name string, credit float32, department string, teacherID int, language string, categories, targetYears []string) repository.CourseEntity {
 	t.Helper()
 	e := repository.CourseEntity{
@@ -227,20 +214,6 @@ func seedOfferedCourseRaw(t *testing.T, db *gorm.DB, courseID int, semester, lan
 	}
 	if err := db.Create(&e).Error; err != nil {
 		t.Fatalf("seed offered course: %v", err)
-	}
-	return e
-}
-
-func seedCourseEnrollment(t *testing.T, db *gorm.DB, userID, courseID int, semester string) repository.CourseEnrollmentEntity {
-	t.Helper()
-	e := repository.CourseEnrollmentEntity{
-		UserID:    userID,
-		CourseID:  courseID,
-		Semester:  semester,
-		CreatedAt: time.Now(),
-	}
-	if err := db.Create(&e).Error; err != nil {
-		t.Fatalf("seed course enrollment: %v", err)
 	}
 	return e
 }

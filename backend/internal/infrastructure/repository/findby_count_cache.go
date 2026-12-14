@@ -26,6 +26,7 @@ func reviewFindByCountCacheKey(filter review.ReviewFilter) string {
 		filter.Rating,
 		filter.CreatedAfter.UTC().Format(time.RFC3339Nano),
 		filter.WithCourse,
+		filter.ExcludeHidden,
 	))
 }
 
@@ -54,6 +55,7 @@ func courseFindByCountCacheKey(filter course.CourseFilter) string {
 		strings.Join(filter.TargetYears, ","),
 		credit,
 		hasReview,
+		filter.ExcludeHidden,
 	))
 }
 
@@ -65,14 +67,15 @@ func teacherFindByCountCacheKey(filter teacher.TeacherFilter) string {
 		filter.Q,
 		filter.Code,
 		filter.Name,
+		filter.IncludeHidden,
 	))
 }
 
 func countCacheDigest(parts ...any) string {
 	h := fnv.New64a()
 	for _, part := range parts {
-		fmt.Fprint(h, part)
-		h.Write([]byte{0})
+		_, _ = fmt.Fprint(h, part)
+		_, _ = h.Write([]byte{0})
 	}
 	return strconv.FormatUint(h.Sum64(), 16)
 }

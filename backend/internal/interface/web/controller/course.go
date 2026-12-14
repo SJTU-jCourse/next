@@ -144,6 +144,51 @@ func (ctrl *CourseController) UpdateModeratorRemark(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "ok"})
 }
 
+type hideCourseCommand struct {
+	Reason string `json:"reason"`
+}
+
+func (ctrl *CourseController) HideCourse(c *gin.Context) {
+	courseID, err := strconv.Atoi(c.Param("courseID"))
+	if err != nil {
+		respondBadRequest(c, "课程 ID 无效")
+		return
+	}
+	u := auth.GetUserFromCtx(c.Request.Context())
+	if u == nil {
+		respondUnauthorized(c)
+		return
+	}
+	var cmd hideCourseCommand
+	if err := c.ShouldBindJSON(&cmd); err != nil {
+		respondBindError(c, err)
+		return
+	}
+	if err := ctrl.command.HideCourse(c.Request.Context(), u, courseID, cmd.Reason); err != nil {
+		respondError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "ok"})
+}
+
+func (ctrl *CourseController) UnhideCourse(c *gin.Context) {
+	courseID, err := strconv.Atoi(c.Param("courseID"))
+	if err != nil {
+		respondBadRequest(c, "课程 ID 无效")
+		return
+	}
+	u := auth.GetUserFromCtx(c.Request.Context())
+	if u == nil {
+		respondUnauthorized(c)
+		return
+	}
+	if err := ctrl.command.UnhideCourse(c.Request.Context(), u, courseID); err != nil {
+		respondError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "ok"})
+}
+
 func (ctrl *CourseController) ListFollowedCourses(c *gin.Context) {
 	u := auth.GetUserFromCtx(c.Request.Context())
 	if u == nil {

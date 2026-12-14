@@ -48,7 +48,7 @@ func TestAccountCommandService_SendRegisterCodeRejectsEmailOutsideWhitelist(t *t
 }
 
 func TestAccountCommandService_SendRegisterCodeSendsForExistingUser(t *testing.T) {
-	username := accountUsername(t, "alice@example.edu")
+	username := accountUsername(t)
 	accountRepo := newFakeAccountRepo(map[string]*identity.Account{
 		"alice@example.edu": {ID: 1, Username: username, PasswordHash: mustHash(t, "secret")},
 	})
@@ -81,7 +81,7 @@ func TestAccountCommandService_RegisterAndLogin(t *testing.T) {
 	if registered.ID == 0 || registered.Email != "" || registered.Role != auth.RoleUser {
 		t.Fatalf("registered user = %+v", registered)
 	}
-	if registered.Username != accountUsername(t, "alice@example.edu") {
+	if registered.Username != accountUsername(t) {
 		t.Fatalf("registered username = %q", registered.Username)
 	}
 
@@ -106,7 +106,7 @@ func TestAccountCommandService_RegisterRejectsWrongCode(t *testing.T) {
 }
 
 func TestAccountCommandService_RegisterRejectsExistingUserAfterCode(t *testing.T) {
-	username := accountUsername(t, "alice@example.edu")
+	username := accountUsername(t)
 	accountRepo := newFakeAccountRepo(map[string]*identity.Account{
 		"alice@example.edu": {ID: 1, Username: username, PasswordHash: mustHash(t, "secret")},
 	})
@@ -121,7 +121,7 @@ func TestAccountCommandService_RegisterRejectsExistingUserAfterCode(t *testing.T
 }
 
 func TestAccountCommandService_LoginRejectsWrongPassword(t *testing.T) {
-	username := accountUsername(t, "alice@example.edu")
+	username := accountUsername(t)
 	accountRepo := newFakeAccountRepo(map[string]*identity.Account{
 		"alice@example.edu": {ID: 1, Username: username, PasswordHash: mustHash(t, "secret")},
 	})
@@ -135,7 +135,7 @@ func TestAccountCommandService_LoginRejectsWrongPassword(t *testing.T) {
 }
 
 func TestAccountCommandService_LoginRejectsAccountWithoutPassword(t *testing.T) {
-	username := accountUsername(t, "alice@example.edu")
+	username := accountUsername(t)
 	accountRepo := newFakeAccountRepo(map[string]*identity.Account{
 		"alice@example.edu": {ID: 1, Username: username, PasswordHash: ""},
 	})
@@ -150,7 +150,7 @@ func TestAccountCommandService_LoginRejectsAccountWithoutPassword(t *testing.T) 
 
 func TestAccountCommandService_LoginRejectsSuspendedUser(t *testing.T) {
 	now := time.Now()
-	username := accountUsername(t, "alice@example.edu")
+	username := accountUsername(t)
 	accountRepo := newFakeAccountRepo(map[string]*identity.Account{
 		"alice@example.edu": {ID: 1, Username: username, PasswordHash: mustHash(t, "secret")},
 	})
@@ -165,7 +165,7 @@ func TestAccountCommandService_LoginRejectsSuspendedUser(t *testing.T) {
 
 func TestAccountCommandService_LoginAllowsExpiredSuspensionAndEnqueuesCleanup(t *testing.T) {
 	now := time.Now()
-	username := accountUsername(t, "alice@example.edu")
+	username := accountUsername(t)
 	accountRepo := newFakeAccountRepo(map[string]*identity.Account{
 		"alice@example.edu": {ID: 1, Username: username, PasswordHash: mustHash(t, "secret")},
 	})
@@ -188,7 +188,7 @@ func TestAccountCommandService_LoginAllowsExpiredSuspensionAndEnqueuesCleanup(t 
 }
 
 func TestAccountCommandService_LoginLockedAfterMaxAttempts(t *testing.T) {
-	username := accountUsername(t, "alice@example.edu")
+	username := accountUsername(t)
 	accountRepo := newFakeAccountRepo(map[string]*identity.Account{
 		"alice@example.edu": {ID: 1, Username: username, PasswordHash: mustHash(t, "secret")},
 	})
@@ -203,7 +203,7 @@ func TestAccountCommandService_LoginLockedAfterMaxAttempts(t *testing.T) {
 }
 
 func TestAccountCommandService_SendResetCodeAndResetPassword(t *testing.T) {
-	username := accountUsername(t, "alice@example.edu")
+	username := accountUsername(t)
 	accountRepo := newFakeAccountRepo(map[string]*identity.Account{
 		"alice@example.edu": {ID: 1, Username: username, PasswordHash: mustHash(t, "oldpass")},
 	})
@@ -251,7 +251,7 @@ func TestAccountCommandService_SendResetCodeSendsForUnknownEmail(t *testing.T) {
 }
 
 func TestAccountCommandService_ResetPasswordRejectsWrongCode(t *testing.T) {
-	username := accountUsername(t, "alice@example.edu")
+	username := accountUsername(t)
 	accountRepo := newFakeAccountRepo(map[string]*identity.Account{
 		"alice@example.edu": {ID: 1, Username: username, PasswordHash: mustHash(t, "oldpass")},
 	})
@@ -265,7 +265,7 @@ func TestAccountCommandService_ResetPasswordRejectsWrongCode(t *testing.T) {
 }
 
 func TestAccountCommandService_LoginFailedIncrementsAndLocks(t *testing.T) {
-	username := accountUsername(t, "alice@example.edu")
+	username := accountUsername(t)
 	accountRepo := newFakeAccountRepo(map[string]*identity.Account{
 		"alice@example.edu": {ID: 1, Username: username, PasswordHash: mustHash(t, "secret")},
 	})
@@ -369,9 +369,9 @@ func newFakeAccountRepo(accounts map[string]*identity.Account) *identity.MockRep
 	return repo
 }
 
-func accountUsername(t *testing.T, email string) string {
+func accountUsername(t *testing.T) string {
 	t.Helper()
-	username, err := testUsernameDeriver().UsernameFromEmail(email)
+	username, err := testUsernameDeriver().UsernameFromEmail("alice@example.edu")
 	if err != nil {
 		t.Fatalf("UsernameFromEmail: %v", err)
 	}
