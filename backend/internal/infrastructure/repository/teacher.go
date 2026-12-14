@@ -138,20 +138,20 @@ func (r *TeacherRepository) GetFilters(ctx context.Context) (*teacher.TeacherFil
 	}
 
 	var departments []teacher.FilterItem
-	if err := r.db.WithContext(ctx).Model(&TeacherEntity{}).
+	if err := gorm.G[TeacherEntity](r.db).
 		Select("department AS name, COUNT(*) AS count").
 		Where("hidden_at IS NULL").
 		Group("department").Order("department").
-		Scan(&departments).Error; err != nil {
+		Scan(ctx, &departments); err != nil {
 		return nil, err
 	}
 
 	var titles []teacher.FilterItem
-	if err := r.db.WithContext(ctx).Model(&TeacherEntity{}).
+	if err := gorm.G[TeacherEntity](r.db).
 		Select("title AS name, COUNT(*) AS count").
 		Where("hidden_at IS NULL").
 		Group("title").Order("title").
-		Scan(&titles).Error; err != nil {
+		Scan(ctx, &titles); err != nil {
 		return nil, err
 	}
 
@@ -165,13 +165,14 @@ func (r *TeacherRepository) GetFilters(ctx context.Context) (*teacher.TeacherFil
 
 func (r *TeacherRepository) Hide(ctx context.Context, teacherID int, reason string) error {
 	now := time.Now()
-	if err := r.db.WithContext(ctx).Model(&TeacherEntity{}).
+	if _, err := gorm.G[TeacherEntity](r.db).
 		Where("id = ?", teacherID).
-		Updates(map[string]any{
+		Set(clause.Assignments(map[string]any{
 			"hidden_at":     now,
 			"hidden_reason": reason,
 			"updated_at":    now,
-		}).Error; err != nil {
+		})).
+		Update(ctx); err != nil {
 		return err
 	}
 	r.invalidateVisibilityCaches(ctx)
@@ -179,13 +180,14 @@ func (r *TeacherRepository) Hide(ctx context.Context, teacherID int, reason stri
 }
 
 func (r *TeacherRepository) Unhide(ctx context.Context, teacherID int) error {
-	if err := r.db.WithContext(ctx).Model(&TeacherEntity{}).
+	if _, err := gorm.G[TeacherEntity](r.db).
 		Where("id = ?", teacherID).
-		Updates(map[string]any{
+		Set(clause.Assignments(map[string]any{
 			"hidden_at":     nil,
 			"hidden_reason": "",
 			"updated_at":    time.Now(),
-		}).Error; err != nil {
+		})).
+		Update(ctx); err != nil {
 		return err
 	}
 	r.invalidateVisibilityCaches(ctx)

@@ -7,6 +7,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"jcourse/internal/domain/course"
 )
@@ -57,13 +58,21 @@ func (r *CourseNotificationRepository) SetLevel(ctx context.Context, userID, cou
 		}
 		return err
 	}
+	now := time.Now()
 	e := CourseNotificationEntity{
 		UserID:    userID,
 		CourseID:  courseID,
 		Level:     int(level),
-		UpdatedAt: time.Now(),
+		CreatedAt: now,
+		UpdatedAt: now,
 	}
-	if err := r.db.WithContext(ctx).Save(&e).Error; err != nil {
+	if err := gorm.G[CourseNotificationEntity](r.db, clause.OnConflict{
+		Columns: []clause.Column{{Name: "user_id"}, {Name: "course_id"}},
+		DoUpdates: clause.Assignments(map[string]any{
+			"level":      e.Level,
+			"updated_at": e.UpdatedAt,
+		}),
+	}).Create(ctx, &e); err != nil {
 		return err
 	}
 	deleteCache()

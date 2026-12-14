@@ -32,10 +32,10 @@ func (r *CourseEnrollmentRepository) Create(ctx context.Context, enrollment *cou
 		Semester:  enrollment.Semester,
 		CreatedAt: enrollment.CreatedAt,
 	}
-	err := r.db.WithContext(ctx).Clauses(clause.OnConflict{
+	err := gorm.G[CourseEnrollmentEntity](r.db, clause.OnConflict{
 		Columns:   []clause.Column{{Name: "user_id"}, {Name: "course_id"}, {Name: "semester"}},
 		DoNothing: true,
-	}).Create(&entity).Error
+	}).Create(ctx, &entity)
 	if err != nil {
 		return err
 	}
@@ -64,9 +64,8 @@ func (r *CourseEnrollmentRepository) SyncFromCoursePairs(ctx context.Context, us
 		return 0, nil
 	}
 
-	db := r.db.WithContext(ctx).
-		Model(&CourseEntity{}).
-		Joins("MainTeacher").
+	db := gorm.G[CourseEntity](r.db).
+		Joins(clause.InnerJoin.Association("MainTeacher"), nil).
 		Distinct("courses.id")
 	for i, pair := range normalized {
 		condition := `LOWER(courses.code) = LOWER(?) AND "MainTeacher".name = ?`
@@ -77,8 +76,8 @@ func (r *CourseEnrollmentRepository) SyncFromCoursePairs(ctx context.Context, us
 		}
 	}
 
-	var matched []CourseEntity
-	if err := db.Find(&matched).Error; err != nil {
+	matched, err := db.Find(ctx)
+	if err != nil {
 		return 0, err
 	}
 	if len(matched) == 0 {
@@ -98,26 +97,25 @@ func (r *CourseEnrollmentRepository) SyncFromCoursePairs(ctx context.Context, us
 		courseIDs = append(courseIDs, c.ID)
 	}
 
-	result := r.db.WithContext(ctx).Clauses(clause.OnConflict{
+	result := gorm.WithResult()
+	if err := gorm.G[CourseEnrollmentEntity](r.db, clause.OnConflict{
 		Columns:   []clause.Column{{Name: "user_id"}, {Name: "course_id"}, {Name: "semester"}},
 		DoUpdates: clause.Assignments(map[string]any{"semester": semester}),
-	}).Create(&entities)
-	if result.Error != nil {
-		return 0, result.Error
+	}, result).CreateInBatches(ctx, &entities, len(entities)); err != nil {
+		return 0, err
 	}
 	r.deleteEnrollmentCache(ctx, userID, courseIDs...)
 	return result.RowsAffected, nil
 }
 
 func (r *CourseEnrollmentRepository) Delete(ctx context.Context, enrollmentID, userID int) error {
-	var existing CourseEnrollmentEntity
-	_ = r.db.WithContext(ctx).
+	existing, _ := gorm.G[CourseEnrollmentEntity](r.db).
 		Select("course_id").
 		Where("id = ? AND user_id = ?", enrollmentID, userID).
-		Take(&existing).Error
-	if err := r.db.WithContext(ctx).
+		Take(ctx)
+	if _, err := gorm.G[CourseEnrollmentEntity](r.db).
 		Where("id = ? AND user_id = ?", enrollmentID, userID).
-		Delete(&CourseEnrollmentEntity{}).Error; err != nil {
+		Delete(ctx); err != nil {
 		return err
 	}
 	r.deleteEnrollmentCache(ctx, userID, existing.CourseID)
@@ -151,17 +149,12 @@ func (r *CourseEnrollmentRepository) FindUserCourseEnrollments(ctx context.Conte
 }
 
 func (r *CourseEnrollmentRepository) findEnrollments(ctx context.Context, filter course.CourseEnrollmentFilter) ([]course.CourseEnrollmentView, error) {
-	db := r.db.WithContext(ctx).
-		Model(&CourseEnrollmentEntity{}).
-		Preload("Course.MainTeacher")
-
-	db = applyEnrollmentFilter(db, filter)
-	db = db.
+	db := applyEnrollmentFilter(gorm.G[CourseEnrollmentEntity](r.db).Preload("Course.MainTeacher", nil), filter)
+	entities, err := db.
 		Order(clause.OrderByColumn{Column: clause.Column{Table: "course_enrollments", Name: "created_at"}, Desc: true}).
-		Order(clause.OrderByColumn{Column: clause.Column{Table: "course_enrollments", Name: "id"}, Desc: true})
-
-	var entities []CourseEnrollmentEntity
-	if err := db.Find(&entities).Error; err != nil {
+		Order(clause.OrderByColumn{Column: clause.Column{Table: "course_enrollments", Name: "id"}, Desc: true}).
+		Find(ctx)
+	if err != nil {
 		return nil, err
 	}
 
@@ -181,7 +174,7 @@ func (r *CourseEnrollmentRepository) findEnrollments(ctx context.Context, filter
 	return views, nil
 }
 
-func applyEnrollmentFilter(db *gorm.DB, filter course.CourseEnrollmentFilter) *gorm.DB {
+func applyEnrollmentFilter(db gorm.ChainInterface[CourseEnrollmentEntity], filter course.CourseEnrollmentFilter) gorm.ChainInterface[CourseEnrollmentEntity] {
 	if filter.UserID > 0 {
 		db = db.Where("course_enrollments.user_id = ?", filter.UserID)
 	}

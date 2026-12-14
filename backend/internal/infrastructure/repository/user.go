@@ -8,6 +8,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"jcourse/internal/domain/account/identity"
 	"jcourse/internal/domain/auth"
@@ -72,8 +73,8 @@ func (r *AccountRepository) deleteAccountCache(ctx context.Context, userID int, 
 }
 
 func (r *AccountRepository) cachedEmailByID(ctx context.Context, userID int) string {
-	var e UserEntity
-	if err := r.db.WithContext(ctx).Select("email").Where("id = ?", userID).Take(&e).Error; err != nil {
+	e, err := gorm.G[UserEntity](r.db).Select("email").Where("id = ?", userID).Take(ctx)
+	if err != nil {
 		return ""
 	}
 	return e.Email.String
@@ -91,15 +92,15 @@ func (r *AccountRepository) Create(ctx context.Context, u *identity.Account) err
 
 func (r *AccountRepository) Update(ctx context.Context, u *identity.Account) error {
 	oldEmail := r.cachedEmailByID(ctx, u.ID)
-	if err := r.db.WithContext(ctx).
-		Model(&UserEntity{}).
+	if _, err := gorm.G[UserEntity](r.db).
 		Where("id = ?", u.ID).
-		Updates(map[string]any{
+		Set(clause.Assignments(map[string]any{
 			"username":      u.Username,
 			"email":         nullString(u.Email),
 			"password_hash": u.PasswordHash,
 			"last_seen_at":  u.LastSeenAt,
-		}).Error; err != nil {
+		})).
+		Update(ctx); err != nil {
 		return err
 	}
 	r.deleteAccountCache(ctx, u.ID, oldEmail, u.Email)
@@ -154,19 +155,19 @@ func (r *AccountRepository) FindByEmail(ctx context.Context, email string) (*ide
 }
 
 func (r *UserRepository) Update(ctx context.Context, u *auth.User) error {
-	var e UserEntity
+	e, err := gorm.G[UserEntity](r.db).Select("email").Where("id = ?", u.ID).Take(ctx)
 	email := ""
-	if err := r.db.WithContext(ctx).Select("email").Where("id = ?", u.ID).Take(&e).Error; err == nil {
+	if err == nil {
 		email = e.Email.String
 	}
-	if err := r.db.WithContext(ctx).
-		Model(&UserEntity{}).
+	if _, err := gorm.G[UserEntity](r.db).
 		Where("id = ?", u.ID).
-		Updates(map[string]any{
+		Set(clause.Assignments(map[string]any{
 			"role":         u.Role,
 			"suspended_at": u.SuspendedAt,
 			"suspend_till": u.SuspendTill,
-		}).Error; err != nil {
+		})).
+		Update(ctx); err != nil {
 		return err
 	}
 	keys := []string{cacheKey("user", u.ID), cacheKey("account", u.ID)}

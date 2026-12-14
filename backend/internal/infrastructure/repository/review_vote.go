@@ -8,6 +8,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"jcourse/internal/domain/review"
 	"jcourse/pkg/logx"
@@ -124,10 +125,10 @@ func (r *ReviewVoteRepository) FindByReviewsAndUser(ctx context.Context, reviewI
 		return votes, nil
 	}
 
-	var entities []ReviewVoteEntity
-	if err := r.db.WithContext(ctx).
+	entities, err := gorm.G[ReviewVoteEntity](r.db).
 		Where("user_id = ? AND review_id IN ?", userID, missing).
-		Find(&entities).Error; err != nil {
+		Find(ctx)
+	if err != nil {
 		return nil, err
 	}
 
@@ -143,17 +144,25 @@ func (r *ReviewVoteRepository) FindByReviewsAndUser(ctx context.Context, reviewI
 func (r *ReviewVoteRepository) CountTodayByUser(ctx context.Context, userID int) (int64, error) {
 	now := time.Now()
 	startOfDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
-	var count int64
-	err := r.db.Model(&ReviewVoteEntity{}).Where("user_id = ? AND updated_at >= ?", userID, startOfDay).Count(&count).Error
-	return count, err
+	return gorm.G[ReviewVoteEntity](r.db).
+		Where("user_id = ? AND updated_at >= ?", userID, startOfDay).
+		Count(ctx, "review_id")
 }
 
 func (r *ReviewVoteRepository) Save(ctx context.Context, v *review.Vote) error {
-	if err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Save(new(newVoteEntity(v))).Error; err != nil {
+	e := newVoteEntity(v)
+	if err := r.db.Transaction(func(tx *gorm.DB) error {
+		if err := gorm.G[ReviewVoteEntity](tx, clause.OnConflict{
+			Columns: []clause.Column{{Name: "review_id"}, {Name: "user_id"}},
+			DoUpdates: clause.Assignments(map[string]any{
+				"vote_type":  e.VoteType,
+				"created_at": e.CreatedAt,
+				"updated_at": e.UpdatedAt,
+			}),
+		}).Create(ctx, &e); err != nil {
 			return err
 		}
-		return r.updateReviewVoteCounts(tx, v.ReviewID)
+		return r.updateReviewVoteCounts(ctx, tx, v.ReviewID)
 	}); err != nil {
 		return err
 	}
@@ -165,11 +174,13 @@ func (r *ReviewVoteRepository) Save(ctx context.Context, v *review.Vote) error {
 }
 
 func (r *ReviewVoteRepository) Delete(ctx context.Context, reviewID, userID int) error {
-	if err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("review_id = ? AND user_id = ?", reviewID, userID).Delete(&ReviewVoteEntity{}).Error; err != nil {
+	if err := r.db.Transaction(func(tx *gorm.DB) error {
+		if _, err := gorm.G[ReviewVoteEntity](tx).
+			Where("review_id = ? AND user_id = ?", reviewID, userID).
+			Delete(ctx); err != nil {
 			return err
 		}
-		return r.updateReviewVoteCounts(tx, reviewID)
+		return r.updateReviewVoteCounts(ctx, tx, reviewID)
 	}); err != nil {
 		return err
 	}
@@ -180,11 +191,11 @@ func (r *ReviewVoteRepository) Delete(ctx context.Context, reviewID, userID int)
 	return nil
 }
 
-func (r *ReviewVoteRepository) updateReviewVoteCounts(tx *gorm.DB, reviewID int) error {
-	return tx.Exec(`UPDATE reviews SET
+func (r *ReviewVoteRepository) updateReviewVoteCounts(ctx context.Context, tx *gorm.DB, reviewID int) error {
+	return gorm.G[ReviewEntity](tx).Exec(ctx, `UPDATE reviews SET
 		like_count = (SELECT COUNT(*) FROM review_votes WHERE review_id = ? AND vote_type = 1),
 		dislike_count = (SELECT COUNT(*) FROM review_votes WHERE review_id = ? AND vote_type = -1)
-		WHERE id = ?`, reviewID, reviewID, reviewID).Error
+		WHERE id = ?`, reviewID, reviewID, reviewID)
 }
 
 var _ review.VoteRepository = (*ReviewVoteRepository)(nil)

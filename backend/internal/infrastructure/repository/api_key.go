@@ -50,10 +50,8 @@ func newApiKeyEntity(d *auth.ApiKey) ApiKeyEntity {
 }
 
 func (r *ApiKeyRepository) GetByID(ctx context.Context, id int64) (*auth.ApiKey, error) {
-	var e ApiKeyEntity
-	if err := r.db.WithContext(ctx).
-		Where("id = ?", id).
-		Take(&e).Error; err != nil {
+	e, err := gorm.G[ApiKeyEntity](r.db).Where("id = ?", id).Take(ctx)
+	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil
 		}
@@ -63,11 +61,11 @@ func (r *ApiKeyRepository) GetByID(ctx context.Context, id int64) (*auth.ApiKey,
 }
 
 func (r *ApiKeyRepository) ListByUser(ctx context.Context, userID int) ([]auth.ApiKey, error) {
-	var entities []ApiKeyEntity
-	if err := r.db.WithContext(ctx).
+	entities, err := gorm.G[ApiKeyEntity](r.db).
 		Where("role = ? AND user_id = ?", auth.ApiKeyRoleUser, userID).
 		Order("created_at DESC, id DESC").
-		Find(&entities).Error; err != nil {
+		Find(ctx)
+	if err != nil {
 		return nil, err
 	}
 	keys := make([]auth.ApiKey, 0, len(entities))
@@ -78,11 +76,11 @@ func (r *ApiKeyRepository) ListByUser(ctx context.Context, userID int) ([]auth.A
 }
 
 func (r *ApiKeyRepository) ListSystem(ctx context.Context) ([]auth.ApiKey, error) {
-	var entities []ApiKeyEntity
-	if err := r.db.WithContext(ctx).
+	entities, err := gorm.G[ApiKeyEntity](r.db).
 		Where("role = ? AND user_id IS NULL", auth.ApiKeyRoleSystem).
 		Order("created_at DESC, id DESC").
-		Find(&entities).Error; err != nil {
+		Find(ctx)
+	if err != nil {
 		return nil, err
 	}
 	keys := make([]auth.ApiKey, 0, len(entities))
@@ -93,11 +91,10 @@ func (r *ApiKeyRepository) ListSystem(ctx context.Context) ([]auth.ApiKey, error
 }
 
 func (r *ApiKeyRepository) CountByUser(ctx context.Context, userID int) (int, error) {
-	var count int64
-	if err := r.db.WithContext(ctx).
-		Model(&ApiKeyEntity{}).
+	count, err := gorm.G[ApiKeyEntity](r.db).
 		Where("role = ? AND user_id = ?", auth.ApiKeyRoleUser, userID).
-		Count(&count).Error; err != nil {
+		Count(ctx, "id")
+	if err != nil {
 		return 0, err
 	}
 	return int(count), nil
@@ -105,7 +102,7 @@ func (r *ApiKeyRepository) CountByUser(ctx context.Context, userID int) (int, er
 
 func (r *ApiKeyRepository) Create(ctx context.Context, apiKey *auth.ApiKey) error {
 	e := newApiKeyEntity(apiKey)
-	if err := r.db.WithContext(ctx).Create(&e).Error; err != nil {
+	if err := gorm.G[ApiKeyEntity](r.db).Create(ctx, &e); err != nil {
 		return err
 	}
 	apiKey.ID = e.ID
@@ -114,11 +111,11 @@ func (r *ApiKeyRepository) Create(ctx context.Context, apiKey *auth.ApiKey) erro
 }
 
 func (r *ApiKeyRepository) Delete(ctx context.Context, id int64) (bool, error) {
-	result := r.db.WithContext(ctx).Where("id = ?", id).Delete(&ApiKeyEntity{})
-	if result.Error != nil {
-		return false, result.Error
+	rows, err := gorm.G[ApiKeyEntity](r.db).Where("id = ?", id).Delete(ctx)
+	if err != nil {
+		return false, err
 	}
-	return result.RowsAffected > 0, nil
+	return rows > 0, nil
 }
 
 var _ auth.ApiKeyRepository = (*ApiKeyRepository)(nil)

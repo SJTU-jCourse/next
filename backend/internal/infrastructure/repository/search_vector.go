@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -11,10 +12,21 @@ import (
 const preferredChineseSearchConfig = "jiebacfg"
 const fallbackSearchConfig = "simple"
 
+type pgTSConfigEntity struct {
+	CfgName string `gorm:"column:cfgname"`
+}
+
+func (pgTSConfigEntity) TableName() string {
+	return "pg_ts_config"
+}
+
 func SearchConfig(db *gorm.DB) string {
-	var exists bool
-	err := db.Raw("SELECT EXISTS (SELECT 1 FROM pg_ts_config WHERE cfgname = ?)", preferredChineseSearchConfig).Scan(&exists).Error
-	if err == nil && exists {
+	configs, err := gorm.G[pgTSConfigEntity](db).
+		Select("cfgname").
+		Where("cfgname = ?", preferredChineseSearchConfig).
+		Limit(1).
+		Find(context.Background())
+	if err == nil && len(configs) > 0 {
 		return preferredChineseSearchConfig
 	}
 	return fallbackSearchConfig
@@ -24,7 +36,7 @@ func searchQuery(q string) string {
 	return strings.TrimSpace(q)
 }
 
-func applySearchVectorFilter(db *gorm.DB, config, column, q string) *gorm.DB {
+func applySearchVectorFilter[T any](db gorm.ChainInterface[T], config, column, q string) gorm.ChainInterface[T] {
 	query := searchQuery(q)
 	if query == "" {
 		return db
@@ -94,23 +106,23 @@ func RefreshCourseSearchVectors(db *gorm.DB, semesters ...string) error {
 		query += "\n\t\tAND c.last_semester IN ?"
 		args = append(args, semesters)
 	}
-	return db.Exec(query, args...).Error
+	return gorm.G[CourseEntity](db).Exec(context.Background(), query, args...)
 }
 
 func RefreshReviewSearchVectors(db *gorm.DB) error {
 	config := SearchConfig(db)
-	return db.Exec(`
+	return gorm.G[ReviewEntity](db).Exec(context.Background(), `
 		UPDATE reviews
 		SET search_vector =
 			setweight(to_tsvector(?::regconfig, coalesce(content, '')), 'A')
-	`, config).Error
+	`, config)
 }
 
-func refreshReviewSearchVector(tx *gorm.DB, config string, reviewID int) error {
-	return tx.Exec(`
+func refreshReviewSearchVector(ctx context.Context, tx *gorm.DB, config string, reviewID int) error {
+	return gorm.G[ReviewEntity](tx).Exec(ctx, `
 		UPDATE reviews
 		SET search_vector =
 			setweight(to_tsvector(?::regconfig, coalesce(content, '')), 'A')
 		WHERE id = ?
-	`, config, reviewID).Error
+	`, config, reviewID)
 }

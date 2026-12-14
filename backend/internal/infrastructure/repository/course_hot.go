@@ -98,7 +98,7 @@ func (r *GormCourseHotRepository) AddScore(ctx context.Context, courseID int, sc
 	for _, period := range periods {
 		items = append(items, r.newScoreEntity(period, courseID, score, now))
 	}
-	if err := r.db.WithContext(ctx).Clauses(clause.OnConflict{
+	if err := gorm.G[CourseHotScoreEntity](r.db, clause.OnConflict{
 		Columns: []clause.Column{
 			{Name: "period"},
 			{Name: "period_key"},
@@ -108,7 +108,7 @@ func (r *GormCourseHotRepository) AddScore(ctx context.Context, courseID int, sc
 			"score":      gorm.Expr("course_hot_scores.score + EXCLUDED.score"),
 			"updated_at": now,
 		}),
-	}).Create(&items).Error; err != nil {
+	}).CreateInBatches(ctx, &items, len(items)); err != nil {
 		return err
 	}
 	for _, period := range periods {
@@ -130,12 +130,12 @@ func (r *GormCourseHotRepository) Top(ctx context.Context, period course.HotCour
 		return *cached, nil
 	}
 
-	var items []CourseHotScoreEntity
-	if err := r.db.WithContext(ctx).
+	items, err := gorm.G[CourseHotScoreEntity](r.db).
 		Where("period = ? AND period_key = ?", string(period.Period), period.PeriodKey).
 		Order("score DESC, course_id ASC").
 		Limit(int(limit)).
-		Find(&items).Error; err != nil {
+		Find(ctx)
+	if err != nil {
 		return nil, err
 	}
 

@@ -118,9 +118,9 @@ func (r2 *ReviewRepository) deleteReviewCache(ctx context.Context, reviewID, cou
 	cacheDelete(ctx, r2.cache, keys...)
 }
 
-func (r2 *ReviewRepository) updateCourseStats(tx *gorm.DB, courseID int) error {
+func (r2 *ReviewRepository) updateCourseStats(ctx context.Context, tx *gorm.DB, courseID int) error {
 	priorCount := r2.ratingScore.Normalized().PriorCount
-	return tx.Exec(`
+	return gorm.G[CourseEntity](tx).Exec(ctx, `
 		WITH global_rating AS (
 			SELECT COALESCE(AVG(rating), 0)::double precision AS avg_rating
 			FROM reviews
@@ -143,14 +143,16 @@ func (r2 *ReviewRepository) updateCourseStats(tx *gorm.DB, courseID int) error {
 		FROM global_rating AS gr
 		LEFT JOIN course_rating AS cr ON true
 		WHERE c.id = ?
-	`, courseID, priorCount, priorCount, courseID).Error
+	`, courseID, priorCount, priorCount, courseID)
 }
 
 func (r2 *ReviewRepository) FindBy(ctx context.Context, filter review.ReviewFilter) ([]review.ReviewView, int64, error) {
-	db := r2.db.WithContext(ctx).Model(&ReviewEntity{})
+	db := gorm.G[ReviewEntity](r2.db).Where("1 = 1")
 
 	if filter.WithCourse {
-		db = db.Joins("Course").Joins("Course.MainTeacher")
+		db = db.
+			Joins(clause.LeftJoin.Association("Course"), nil).
+			Joins(clause.LeftJoin.Association("Course.MainTeacher"), nil)
 	}
 
 	db = r2.applyFilter(db, filter)
@@ -160,17 +162,19 @@ func (r2 *ReviewRepository) FindBy(ctx context.Context, filter review.ReviewFilt
 	if cached, ok := cacheGetJSON[int64](ctx, r2.cache, countKey); ok {
 		total = *cached
 	} else {
-		if err := db.Count(&total).Error; err != nil {
+		count, err := db.Count(ctx, "reviews.id")
+		if err != nil {
 			return nil, 0, err
 		}
+		total = count
 		cacheSetJSONWithTTL(ctx, r2.cache, countKey, total, findByCountCacheTTL)
 	}
 
 	db = r2.applySort(db, filter)
 	db = r2.applyPagination(db, filter)
 
-	var entities []ReviewEntity
-	if err := db.Find(&entities).Error; err != nil {
+	entities, err := db.Find(ctx)
+	if err != nil {
 		return nil, 0, err
 	}
 
@@ -187,12 +191,12 @@ func (r2 *ReviewRepository) GetByID(ctx context.Context, reviewID int) (*review.
 		return cached, nil
 	}
 
-	var entity ReviewEntity
-	if err := r2.db.WithContext(ctx).
-		Joins("Course").
-		Joins("Course.MainTeacher").
+	entity, err := gorm.G[ReviewEntity](r2.db).
+		Joins(clause.LeftJoin.Association("Course"), nil).
+		Joins(clause.LeftJoin.Association("Course.MainTeacher"), nil).
 		Where("reviews.id = ?", reviewID).
-		Take(&entity).Error; err != nil {
+		Take(ctx)
+	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil
 		}
@@ -210,13 +214,12 @@ func (r2 *ReviewRepository) GetCourseFilters(ctx context.Context, courseID int) 
 	}
 
 	var semesters []review.FilterItem
-	if err := r2.db.WithContext(ctx).
-		Model(&ReviewEntity{}).
+	if err := gorm.G[ReviewEntity](r2.db).
 		Select("semester AS name, COUNT(*) AS count").
 		Where("course_id = ? AND semester <> ''", courseID).
 		Group("semester").
 		Order("semester DESC").
-		Scan(&semesters).Error; err != nil {
+		Scan(ctx, &semesters); err != nil {
 		return nil, err
 	}
 
@@ -225,12 +228,11 @@ func (r2 *ReviewRepository) GetCourseFilters(ctx context.Context, courseID int) 
 		Count  int
 	}
 	var rows []ratingCount
-	if err := r2.db.WithContext(ctx).
-		Model(&ReviewEntity{}).
+	if err := gorm.G[ReviewEntity](r2.db).
 		Select("rating, COUNT(*) AS count").
 		Where("course_id = ?", courseID).
 		Group("rating").
-		Scan(&rows).Error; err != nil {
+		Scan(ctx, &rows); err != nil {
 		return nil, err
 	}
 
@@ -258,20 +260,19 @@ func (r2 *ReviewRepository) GetCourseTrend(ctx context.Context, courseID int) ([
 	}
 
 	var items []review.ReviewTrendItem
-	if err := r2.db.WithContext(ctx).
-		Model(&ReviewEntity{}).
+	if err := gorm.G[ReviewEntity](r2.db).
 		Select("semester, AVG(rating) AS avg, COUNT(*) AS count").
 		Where("course_id = ? AND semester <> ''", courseID).
 		Group("semester").
 		Order("semester ASC").
-		Scan(&items).Error; err != nil {
+		Scan(ctx, &items); err != nil {
 		return nil, err
 	}
 	cacheSetJSON(ctx, r2.cache, key, items)
 	return items, nil
 }
 
-func (r2 *ReviewRepository) applyFilter(db *gorm.DB, filter review.ReviewFilter) *gorm.DB {
+func (r2 *ReviewRepository) applyFilter(db gorm.ChainInterface[ReviewEntity], filter review.ReviewFilter) gorm.ChainInterface[ReviewEntity] {
 	if filter.ReviewID != 0 {
 		db = db.Where("reviews.id = ?", filter.ReviewID)
 	}
@@ -311,7 +312,7 @@ func (r2 *ReviewRepository) applyFilter(db *gorm.DB, filter review.ReviewFilter)
 	return db
 }
 
-func (r2 *ReviewRepository) applySort(db *gorm.DB, filter review.ReviewFilter) *gorm.DB {
+func (r2 *ReviewRepository) applySort(db gorm.ChainInterface[ReviewEntity], filter review.ReviewFilter) gorm.ChainInterface[ReviewEntity] {
 	desc := !filter.Ascend
 	if searchQuery(filter.Q) != "" && filter.OrderBy == "" {
 		db = db.Order(clause.Expr{
@@ -333,7 +334,7 @@ func (r2 *ReviewRepository) applySort(db *gorm.DB, filter review.ReviewFilter) *
 	return db.Order(order).Order(clause.OrderByColumn{Column: clause.Column{Table: "reviews", Name: "id"}, Desc: desc})
 }
 
-func (r2 *ReviewRepository) applyPagination(db *gorm.DB, filter review.ReviewFilter) *gorm.DB {
+func (r2 *ReviewRepository) applyPagination(db gorm.ChainInterface[ReviewEntity], filter review.ReviewFilter) gorm.ChainInterface[ReviewEntity] {
 	if filter.Page > 0 && filter.PageSize > 0 {
 		offset := (filter.Page - 1) * filter.PageSize
 		db = db.Offset(offset).Limit(filter.PageSize)
@@ -374,21 +375,21 @@ func (r2 *ReviewRepository) create(ctx context.Context, r *review.Review, reward
 		if err := gorm.G[ReviewEntity](tx).Create(ctx, &e); err != nil {
 			return err
 		}
-		if err := refreshReviewSearchVector(tx, r2.searchConfig, e.ID); err != nil {
+		if err := refreshReviewSearchVector(ctx, tx, r2.searchConfig, e.ID); err != nil {
 			return err
 		}
-		if err := r2.updateCourseStats(tx, r.CourseID); err != nil {
+		if err := r2.updateCourseStats(ctx, tx, r.CourseID); err != nil {
 			return err
 		}
 		eligibleRewards = materializeCreateReviewRewards(e.ID, eligibleRewards)
 		for i := range eligibleRewards {
 			rewardEntity := newPointRewardEntity(&eligibleRewards[i])
-			insertResult := tx.Clauses(clause.OnConflict{
+			insertResult := gorm.WithResult()
+			if err := gorm.G[PointRewardEntity](tx, clause.OnConflict{
 				Columns:   []clause.Column{{Name: "reason"}, {Name: "source_type"}, {Name: "source_key"}},
 				DoNothing: true,
-			}).Create(&rewardEntity)
-			if insertResult.Error != nil {
-				return insertResult.Error
+			}, insertResult).Create(ctx, &rewardEntity); err != nil {
+				return err
 			}
 			if insertResult.RowsAffected > 0 {
 				eligibleRewards[i].ID = rewardEntity.ID
@@ -432,15 +433,15 @@ func eligibleCreateReviewRewards(ctx context.Context, tx *gorm.DB, r *review.Rev
 }
 
 func courseFirstReviewRewardEligible(ctx context.Context, tx *gorm.DB, r *review.Review, _ point.Reward) (bool, error) {
-	if err := tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).
+	if _, err := gorm.G[CourseEntity](tx, clause.Locking{Strength: "UPDATE"}).
 		Select("id").
 		Where("id = ?", r.CourseID).
-		Take(&CourseEntity{}).Error; err != nil {
+		Take(ctx); err != nil {
 		return false, err
 	}
 
-	var count int64
-	if err := tx.WithContext(ctx).Model(&ReviewEntity{}).Where("course_id = ?", r.CourseID).Count(&count).Error; err != nil {
+	count, err := gorm.G[ReviewEntity](tx).Where("course_id = ?", r.CourseID).Count(ctx, "id")
+	if err != nil {
 		return false, err
 	}
 	return count == 0, nil
@@ -476,13 +477,13 @@ func (r2 *ReviewRepository) Update(ctx context.Context, r *review.Review, rv rev
 		if _, err := gorm.G[ReviewEntity](tx).Where("id = ?", e.ID).Updates(ctx, e); err != nil {
 			return err
 		}
-		if err := refreshReviewSearchVector(tx, r2.searchConfig, e.ID); err != nil {
+		if err := refreshReviewSearchVector(ctx, tx, r2.searchConfig, e.ID); err != nil {
 			return err
 		}
 		if err := gorm.G[ReviewRevisionEntity](tx).Create(ctx, new(newReviewRevisionEntity(rv))); err != nil {
 			return err
 		}
-		return r2.updateCourseStats(tx, r.CourseID)
+		return r2.updateCourseStats(ctx, tx, r.CourseID)
 	}); err != nil {
 		return err
 	}
@@ -493,9 +494,9 @@ func (r2 *ReviewRepository) Update(ctx context.Context, r *review.Review, rv rev
 }
 
 func (r2 *ReviewRepository) UpdateModeratorRemark(ctx context.Context, reviewID int, moderatorRemark string) error {
-	if err := r2.db.WithContext(ctx).Model(&ReviewEntity{}).
+	if _, err := gorm.G[ReviewEntity](r2.db).
 		Where("id = ?", reviewID).
-		Update("moderator_remark", moderatorRemark).Error; err != nil {
+		Update(ctx, "moderator_remark", moderatorRemark); err != nil {
 		return err
 	}
 	r2.deleteReviewCache(ctx, reviewID, 0)
@@ -507,7 +508,7 @@ func (r2 *ReviewRepository) Delete(ctx context.Context, r *review.Review) error 
 		if _, err := gorm.G[ReviewEntity](tx).Where("id = ?", r.ID).Delete(ctx); err != nil {
 			return err
 		}
-		return r2.updateCourseStats(tx, r.CourseID)
+		return r2.updateCourseStats(ctx, tx, r.CourseID)
 	}); err != nil {
 		return err
 	}
