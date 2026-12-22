@@ -71,6 +71,9 @@ func (s *AccountCommandService) Login(ctx context.Context, cmd LoginCommand) (*A
 	if err != nil {
 		return nil, err
 	}
+	if err := identity.ValidateEmailDomain(cmd.Email, config.EmailDomains); err != nil {
+		return nil, err
+	}
 	acct, err := s.login.LoginWithConfig(ctx, cmd.Email, cmd.Password, config.Login)
 	if err != nil {
 		return nil, err
@@ -90,10 +93,20 @@ func (s *AccountCommandService) SendResetCode(ctx context.Context, cmd SendReset
 	if err != nil {
 		return err
 	}
+	if err := identity.ValidateEmailDomain(cmd.Email, config.EmailDomains); err != nil {
+		return err
+	}
 	return s.passwordReset.SendResetCodeWithConfig(ctx, cmd.Email, config.Verification)
 }
 
 func (s *AccountCommandService) ResetPassword(ctx context.Context, cmd ResetPasswordCommand) error {
+	config, err := s.settings.AccountRuntimeConfig(ctx)
+	if err != nil {
+		return err
+	}
+	if err := identity.ValidateEmailDomain(cmd.Email, config.EmailDomains); err != nil {
+		return err
+	}
 	return s.passwordReset.ResetPassword(ctx, cmd.Email, cmd.Code, cmd.NewPassword)
 }
 

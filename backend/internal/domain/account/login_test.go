@@ -17,7 +17,7 @@ func TestLoginService_LoginLockedAfterMaxAttempts(t *testing.T) {
 	password, _ := hasher.Hash("secret")
 	username := mustUsernameFromEmail(t)
 	repo := identity.NewMockRepository(map[string]*identity.Account{username: {ID: 1, Username: username, PasswordHash: password}})
-	attempts := security.NewMockLoginAttemptRepository(map[string]int{"alice@example.edu": 5})
+	attempts := security.NewMockLoginAttemptRepository(map[string]int{username: 5})
 	svc := NewLoginService(repo, hasher, attempts, testUsernameDeriver())
 
 	_, err := svc.LoginWithConfig(context.Background(), "alice@example.edu", "secret", testLoginConfig())
@@ -31,7 +31,7 @@ func TestLoginService_LoginNotLockedWhenBelowMax(t *testing.T) {
 	password, _ := hasher.Hash("secret")
 	username := mustUsernameFromEmail(t)
 	repo := identity.NewMockRepository(map[string]*identity.Account{username: {ID: 1, Username: username, PasswordHash: password}})
-	attempts := security.NewMockLoginAttemptRepository(map[string]int{"alice@example.edu": 4})
+	attempts := security.NewMockLoginAttemptRepository(map[string]int{username: 4})
 	svc := NewLoginService(repo, hasher, attempts, testUsernameDeriver())
 
 	u, err := svc.LoginWithConfig(context.Background(), "alice@example.edu", "secret", testLoginConfig())
@@ -62,8 +62,8 @@ func TestLoginService_FailedLoginIncrementsAttempts(t *testing.T) {
 	if appErr.Msg != "邮箱或密码错误，还有 4 次尝试机会" {
 		t.Fatalf("Login error message = %q, want remaining attempts", appErr.Msg)
 	}
-	if attempts.Counts["alice@example.edu"] != 1 {
-		t.Fatalf("attempt count = %d, want 1", attempts.Counts["alice@example.edu"])
+	if attempts.Counts[username] != 1 {
+		t.Fatalf("attempt count = %d, want 1", attempts.Counts[username])
 	}
 }
 
@@ -77,8 +77,8 @@ func TestLoginService_LoginRejectsAccountWithoutPassword(t *testing.T) {
 	if !errors.Is(err, security.ErrPasswordNotSet) {
 		t.Fatalf("Login error = %v, want ErrPasswordNotSet", err)
 	}
-	if attempts.Counts["alice@example.edu"] != 0 {
-		t.Fatalf("attempt count = %d, want 0", attempts.Counts["alice@example.edu"])
+	if attempts.Counts[username] != 0 {
+		t.Fatalf("attempt count = %d, want 0", attempts.Counts[username])
 	}
 }
 
@@ -87,15 +87,15 @@ func TestLoginService_SuccessfulLoginResetsAttempts(t *testing.T) {
 	password, _ := hasher.Hash("secret")
 	username := mustUsernameFromEmail(t)
 	repo := identity.NewMockRepository(map[string]*identity.Account{username: {ID: 1, Username: username, PasswordHash: password}})
-	attempts := security.NewMockLoginAttemptRepository(map[string]int{"alice@example.edu": 3})
+	attempts := security.NewMockLoginAttemptRepository(map[string]int{username: 3})
 	svc := NewLoginService(repo, hasher, attempts, testUsernameDeriver())
 
 	_, err := svc.LoginWithConfig(context.Background(), "alice@example.edu", "secret", testLoginConfig())
 	if err != nil {
 		t.Fatalf("Login: %v", err)
 	}
-	if attempts.Counts["alice@example.edu"] != 0 {
-		t.Fatalf("attempt count after success = %d, want 0", attempts.Counts["alice@example.edu"])
+	if attempts.Counts[username] != 0 {
+		t.Fatalf("attempt count after success = %d, want 0", attempts.Counts[username])
 	}
 }
 
@@ -104,7 +104,7 @@ func TestLoginService_ConfigControlsLockout(t *testing.T) {
 	password, _ := hasher.Hash("secret")
 	username := mustUsernameFromEmail(t)
 	repo := identity.NewMockRepository(map[string]*identity.Account{username: {ID: 1, Username: username, PasswordHash: password}})
-	attempts := security.NewMockLoginAttemptRepository(map[string]int{"alice@example.edu": 999})
+	attempts := security.NewMockLoginAttemptRepository(map[string]int{username: 999})
 	svc := NewLoginService(repo, hasher, attempts, testUsernameDeriver())
 
 	_, err := svc.LoginWithConfig(context.Background(), "alice@example.edu", "secret", testLoginConfig())
@@ -132,6 +132,27 @@ func TestLoginService_LockoutTriggersOnNthFailure(t *testing.T) {
 	_, err := svc.LoginWithConfig(ctx, "alice@example.edu", "wrong", config)
 	if !errors.Is(err, security.ErrLoginLocked) {
 		t.Fatalf("error after 3 failures = %v, want ErrLoginLocked", err)
+	}
+}
+
+func TestLoginService_SamePrefixDifferentDomainSharesAccountAndAttempts(t *testing.T) {
+	hasher := credential.NewDjangoPBKDF2SHA256PasswordHasher(credential.PasswordHashConfig{Iterations: 1})
+	password, _ := hasher.Hash("secret")
+	username := mustUsernameFromEmail(t)
+	repo := identity.NewMockRepository(map[string]*identity.Account{username: {ID: 1, Username: username, PasswordHash: password}})
+	attempts := security.NewMockLoginAttemptRepository(map[string]int{})
+	svc := NewLoginService(repo, hasher, attempts, testUsernameDeriver())
+	config := LoginConfig{MaxAttempts: 2, Lockout: 15 * time.Minute}
+	ctx := context.Background()
+
+	if _, err := svc.LoginWithConfig(ctx, "alice@sjtu.edu.cn", "wrong", config); !errors.Is(err, security.ErrInvalidCredentials) {
+		t.Fatalf("first login error = %v, want ErrInvalidCredentials", err)
+	}
+	if _, err := svc.LoginWithConfig(ctx, "alice@alumni.sjtu.edu.cn", "wrong", config); !errors.Is(err, security.ErrInvalidCredentials) {
+		t.Fatalf("second login error = %v, want ErrInvalidCredentials", err)
+	}
+	if _, err := svc.LoginWithConfig(ctx, "alice@alumni.sjtu.edu.cn", "secret", config); !errors.Is(err, security.ErrLoginLocked) {
+		t.Fatalf("third login error = %v, want ErrLoginLocked", err)
 	}
 }
 

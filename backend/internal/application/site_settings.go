@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"jcourse/internal/domain/account"
+	"jcourse/internal/domain/account/identity"
 	"jcourse/internal/domain/account/verification"
 	"jcourse/internal/domain/auth"
 	"jcourse/internal/domain/course"
@@ -28,6 +29,7 @@ type ReviewRuntimeConfig struct {
 }
 
 type AccountRuntimeConfig struct {
+	EmailDomains []string
 	Registration account.RegistrationConfig
 	Login        account.LoginConfig
 	Verification verification.Config
@@ -72,6 +74,7 @@ func (p *SystemSiteSettingsProvider) AccountRuntimeConfig(ctx context.Context) (
 		return AccountRuntimeConfig{}, err
 	}
 	return AccountRuntimeConfig{
+		EmailDomains: snapshot.StringList(setting.SystemSettingKeyAuthEmailDomain),
 		Registration: account.RegistrationConfig{
 			EmailWhitelist: snapshot.StringList(setting.SystemSettingKeyAuthRegistrationEmailWhitelist),
 		},
@@ -126,6 +129,7 @@ func NewDefaultSiteSettingsProvider() StaticSiteSettingsProvider {
 			FrequencyViolationAdminEmails: []string{},
 		},
 		AccountRuntime: AccountRuntimeConfig{
+			EmailDomains: identity.DefaultEmailDomains(),
 			Registration: account.DefaultRegistrationConfig,
 			Login:        account.DefaultLoginConfig,
 			Verification: verification.DefaultConfig,

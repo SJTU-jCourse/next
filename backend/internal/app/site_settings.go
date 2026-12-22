@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"jcourse/internal/domain/account"
+	"jcourse/internal/domain/account/identity"
 	"jcourse/internal/domain/auth"
 	"jcourse/internal/domain/course"
 	"jcourse/internal/domain/point"
@@ -30,12 +31,12 @@ func newSystemSettingsService(repo setting.SystemRepository, courseRepo course.C
 		{
 			Key:          setting.SystemSettingKeyAuthEmailDomain,
 			Group:        "auth",
-			Label:        "邮箱后缀",
-			Description:  "登录、注册和重置密码表单默认拼接的邮箱后缀",
-			Type:         setting.ValueTypeString,
-			DefaultValue: "@sjtu.edu.cn",
+			Label:        "邮箱后缀选项",
+			Description:  "登录、注册和重置密码可选的邮箱后缀，多个值用逗号或换行分隔，第一个为默认后缀",
+			Type:         setting.ValueTypeStringList,
+			DefaultValue: strings.Join(identity.DefaultEmailDomains(), ","),
 			Public:       true,
-			Validator:    setting.ValueValidatorFunc(emailDomainSetting),
+			Validator:    setting.ValueValidatorFunc(emailDomainListSetting),
 		},
 		{
 			Key:          setting.SystemSettingKeyAuthRegistrationEmailWhitelist,
@@ -43,8 +44,8 @@ func newSystemSettingsService(repo setting.SystemRepository, courseRepo course.C
 			Label:        "注册邮箱白名单",
 			Description:  "允许注册的邮箱或邮箱后缀，多个值用逗号或换行分隔",
 			Type:         setting.ValueTypeStringList,
-			DefaultValue: "@sjtu.edu.cn",
-			Validator:    setting.ValueValidatorFunc(nonEmptyStringListSetting),
+			DefaultValue: strings.Join(identity.DefaultEmailDomains(), ","),
+			Validator:    setting.ValueValidatorFunc(emailWhitelistSetting),
 		},
 		{
 			Key:          setting.SystemSettingKeyAuthLoginMaxAttempts,
@@ -241,22 +242,53 @@ func ratioSetting(_ context.Context, value string) error {
 	return nil
 }
 
-func emailDomainSetting(_ context.Context, value string) error {
-	domain, ok := strings.CutPrefix(strings.TrimSpace(value), "@")
-	if !ok || domain == "" || strings.Contains(domain, "@") {
+func emailDomainListSetting(_ context.Context, value string) error {
+	parts := settingListParts(value)
+	if len(parts) == 0 {
 		return setting.ErrInvalidSystemSettingValue
+	}
+	for _, part := range parts {
+		domain, ok := strings.CutPrefix(strings.TrimSpace(part), "@")
+		if !ok || domain == "" || strings.Contains(domain, "@") || strings.ContainsAny(domain, " \t\r\n") {
+			return setting.ErrInvalidSystemSettingValue
+		}
 	}
 	return nil
 }
 
-func nonEmptyStringListSetting(_ context.Context, value string) error {
+func emailWhitelistSetting(ctx context.Context, value string) error {
+	parts := settingListParts(value)
+	if len(parts) == 0 {
+		return setting.ErrInvalidSystemSettingValue
+	}
+	for _, part := range parts {
+		entry := strings.ToLower(strings.TrimSpace(part))
+		if entry == "*" {
+			continue
+		}
+		if strings.HasPrefix(entry, "@") {
+			if err := emailDomainListSetting(ctx, entry); err != nil {
+				return err
+			}
+			continue
+		}
+		if err := identity.ValidateEmailDomain(entry, nil); err != nil {
+			return setting.ErrInvalidSystemSettingValue
+		}
+	}
+	return nil
+}
+
+func settingListParts(value string) []string {
 	parts := strings.FieldsFunc(value, func(r rune) bool {
 		return r == ',' || r == '\n' || r == '\r' || r == '\t'
 	})
+	items := make([]string, 0, len(parts))
 	for _, part := range parts {
-		if strings.TrimSpace(part) != "" {
-			return nil
+		part = strings.TrimSpace(part)
+		if part != "" {
+			items = append(items, part)
 		}
 	}
-	return setting.ErrInvalidSystemSettingValue
+	return items
 }

@@ -4,7 +4,12 @@ import { EmailPrefixInput } from "@/components/auth/email-prefix-input"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { buildAuthEmail, normalizeAuthEmailPrefix } from "@/config/auth"
+import {
+  buildAuthEmail,
+  getAuthEmailDomain,
+  normalizeAuthEmailPrefix,
+  resolveAuthEmailDomain,
+} from "@/config/auth"
 import type { FormSubmitEvent } from "@/components/admin/admin-utils"
 
 export interface AdminUserLookupFormValue {
@@ -17,7 +22,7 @@ interface AdminUserSearchFormProps {
   email: string
   username: string
   reviewID?: number
-  emailDomain: string
+  emailDomains: readonly string[]
   onSearch: (value: AdminUserLookupFormValue) => void
 }
 
@@ -25,12 +30,16 @@ export function AdminUserSearchForm({
   email,
   username,
   reviewID,
-  emailDomain,
+  emailDomains,
   onSearch,
 }: AdminUserSearchFormProps) {
   const [emailPrefix, setEmailPrefix] = useState(() =>
-    normalizeAuthEmailPrefix(email, emailDomain)
+    normalizeAuthEmailPrefix(email, emailDomains)
   )
+  const [emailDomain, setEmailDomain] = useState(() =>
+    getAuthEmailDomain(email, emailDomains)
+  )
+  const selectedEmailDomain = resolveAuthEmailDomain(emailDomains, emailDomain)
   const [usernameValue, setUsernameValue] = useState(username)
   const [reviewIDValue, setReviewIDValue] = useState(
     reviewID ? String(reviewID) : ""
@@ -44,7 +53,7 @@ export function AdminUserSearchForm({
 
     onSearch({
       email: nextPrefix
-        ? buildAuthEmail(nextPrefix, emailDomain).toLowerCase()
+        ? buildAuthEmail(nextPrefix, selectedEmailDomain).toLowerCase()
         : undefined,
       username: usernameValue.trim() || undefined,
       review_id:
@@ -62,7 +71,9 @@ export function AdminUserSearchForm({
             id="admin-user-email"
             label="邮箱"
             value={emailPrefix}
-            emailDomain={emailDomain}
+            emailDomains={emailDomains}
+            emailDomain={selectedEmailDomain}
+            onEmailDomainChange={setEmailDomain}
             onChange={setEmailPrefix}
             placeholder="jAccount"
           />

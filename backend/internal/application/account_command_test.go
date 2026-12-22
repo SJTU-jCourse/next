@@ -193,7 +193,7 @@ func TestAccountCommandService_LoginLockedAfterMaxAttempts(t *testing.T) {
 		"alice@example.edu": {ID: 1, Username: username, PasswordHash: mustHash(t, "secret")},
 	})
 	userRepo := newFakeAuthUserRepo(map[int]*auth.User{1: {ID: 1, Role: auth.RoleUser}})
-	attempts := security.NewMockLoginAttemptRepository(map[string]int{"alice@example.edu": 5})
+	attempts := security.NewMockLoginAttemptRepository(map[string]int{username: 5})
 	svc := newAccountServiceWithAttempts(accountRepo, userRepo, newFakeCodeRepo(), newFakeCodeRepo(), 5, attempts)
 
 	_, err := svc.Login(context.Background(), application.LoginCommand{Email: "alice@example.edu", Password: "secret"})
@@ -264,6 +264,79 @@ func TestAccountCommandService_ResetPasswordRejectsWrongCode(t *testing.T) {
 	}
 }
 
+func TestAccountCommandService_AllowsSJTUAndAlumniEmailsAsSameAccount(t *testing.T) {
+	accountRepo := newFakeAccountRepo(nil)
+	userRepo := newFakeAuthUserRepo(nil)
+	registerCodes := newFakeCodeRepo()
+	resetCodes := newFakeCodeRepo()
+	enqueuer := &fakeEnqueuer{}
+	oldEnqueuer := task.SetEnqueuerForTest(enqueuer)
+	t.Cleanup(func() { task.SetEnqueuer(oldEnqueuer) })
+	provider := testAccountSettingsProvider(5)
+	provider.AccountRuntime.EmailDomains = identity.DefaultEmailDomains()
+	provider.AccountRuntime.Registration = account.RegistrationConfig{EmailWhitelist: identity.DefaultEmailDomains()}
+	svc := newAccountServiceWithProvider(
+		accountRepo,
+		userRepo,
+		registerCodes,
+		resetCodes,
+		security.NewMockLoginAttemptRepository(nil),
+		provider,
+	)
+	ctx := context.Background()
+
+	if err := svc.SendRegisterCode(ctx, application.SendRegisterCodeCommand{Email: "Alice@Alumni.SJTU.edu.cn"}); err != nil {
+		t.Fatalf("SendRegisterCode alumni: %v", err)
+	}
+	assertVerificationEmailTask(t, enqueuer.tasks[0], "alice@alumni.sjtu.edu.cn")
+
+	registered, err := svc.Register(ctx, application.RegisterCommand{
+		Email:    "alice@alumni.sjtu.edu.cn",
+		Code:     registerCodes.Saved["alice@alumni.sjtu.edu.cn"].Code,
+		Password: "secret",
+	})
+	if err != nil {
+		t.Fatalf("Register alumni: %v", err)
+	}
+
+	loggedIn, err := svc.Login(ctx, application.LoginCommand{Email: "alice@sjtu.edu.cn", Password: "secret"})
+	if err != nil {
+		t.Fatalf("Login with sjtu suffix: %v", err)
+	}
+	if loggedIn.ID != registered.ID {
+		t.Fatalf("Login ID = %d, want %d", loggedIn.ID, registered.ID)
+	}
+
+	if err := svc.SendResetCode(ctx, application.SendResetCodeCommand{Email: "alice@sjtu.edu.cn"}); err != nil {
+		t.Fatalf("SendResetCode sjtu: %v", err)
+	}
+	if err := svc.ResetPassword(ctx, application.ResetPasswordCommand{
+		Email:       "alice@sjtu.edu.cn",
+		Code:        resetCodes.Saved["alice@sjtu.edu.cn"].Code,
+		NewPassword: "newpass",
+	}); err != nil {
+		t.Fatalf("ResetPassword sjtu: %v", err)
+	}
+	if _, err := svc.Login(ctx, application.LoginCommand{Email: "alice@alumni.sjtu.edu.cn", Password: "newpass"}); err != nil {
+		t.Fatalf("Login alumni after reset: %v", err)
+	}
+}
+
+func TestAccountCommandService_RejectsDisallowedEmailDomain(t *testing.T) {
+	svc := newAccountService(newFakeAccountRepo(nil), newFakeAuthUserRepo(nil), newFakeCodeRepo())
+	ctx := context.Background()
+
+	if _, err := svc.Login(ctx, application.LoginCommand{Email: "alice@example.com", Password: "secret"}); !errors.Is(err, identity.ErrEmailNotAllowed) {
+		t.Fatalf("Login error = %v, want ErrEmailNotAllowed", err)
+	}
+	if err := svc.SendResetCode(ctx, application.SendResetCodeCommand{Email: "alice@example.com"}); !errors.Is(err, identity.ErrEmailNotAllowed) {
+		t.Fatalf("SendResetCode error = %v, want ErrEmailNotAllowed", err)
+	}
+	if err := svc.ResetPassword(ctx, application.ResetPasswordCommand{Email: "alice@example.com", Code: "123456", NewPassword: "newpass"}); !errors.Is(err, identity.ErrEmailNotAllowed) {
+		t.Fatalf("ResetPassword error = %v, want ErrEmailNotAllowed", err)
+	}
+}
+
 func TestAccountCommandService_LoginFailedIncrementsAndLocks(t *testing.T) {
 	username := accountUsername(t)
 	accountRepo := newFakeAccountRepo(map[string]*identity.Account{
@@ -299,6 +372,24 @@ func newAccountServiceWithAttempts(
 	maxLoginAttempts int,
 	attempts security.LoginAttemptRepository,
 ) *application.AccountCommandService {
+	return newAccountServiceWithProvider(
+		accountRepo,
+		userRepo,
+		registerCodes,
+		resetCodes,
+		attempts,
+		testAccountSettingsProvider(maxLoginAttempts),
+	)
+}
+
+func newAccountServiceWithProvider(
+	accountRepo *identity.MockRepository,
+	userRepo *auth.MockUserRepository,
+	registerCodes *verification.MockCodeRepository,
+	resetCodes *verification.MockCodeRepository,
+	attempts security.LoginAttemptRepository,
+	provider application.StaticSiteSettingsProvider,
+) *application.AccountCommandService {
 	accountRepo.AfterCreate = func(acct *identity.Account) {
 		userRepo.Users[acct.ID] = &auth.User{ID: acct.ID, Role: auth.RoleUser}
 	}
@@ -310,13 +401,14 @@ func newAccountServiceWithAttempts(
 		account.NewPasswordResetService(accountRepo, resetCodes, hasher, usernames),
 		auth.NewCurrentUserService(userRepo),
 		auth.NewSessionAuthService(accountRepo, "test-session-secret"),
-		testAccountSettingsProvider(maxLoginAttempts),
+		provider,
 	)
 }
 
 func testAccountSettingsProvider(maxLoginAttempts int) application.StaticSiteSettingsProvider {
 	provider := application.NewDefaultSiteSettingsProvider()
 	provider.AccountRuntime = application.AccountRuntimeConfig{
+		EmailDomains: []string{"@example.edu"},
 		Registration: testRegistrationConfig(),
 		Login:        testLoginConfig(maxLoginAttempts),
 		Verification: testVerificationConfig(),

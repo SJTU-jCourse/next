@@ -8,7 +8,7 @@ import {
   type SystemSettingDTO,
   type UpdateSystemSettingCommand,
 } from "@/api/system-settings"
-import { defaultAuthEmailDomain } from "@/config/auth"
+import { defaultAuthEmailDomain, parseAuthEmailDomains } from "@/config/auth"
 
 export function useSystemSettings(enabled = true) {
   return useQuery({
@@ -63,13 +63,24 @@ export function getCurrentSemesterSetting(
   )
 }
 
+export function getAuthEmailDomainsSetting(
+  settings?: SystemSettingDTO[] | null
+) {
+  return parseAuthEmailDomains(
+    settings?.find((item) => item.key === SYSTEM_SETTING_AUTH_EMAIL_DOMAIN)
+      ?.value
+  )
+}
+
 export function getAuthEmailDomainSetting(
   settings?: SystemSettingDTO[] | null
 ) {
-  return (
-    settings?.find((item) => item.key === SYSTEM_SETTING_AUTH_EMAIL_DOMAIN)
-      ?.value || defaultAuthEmailDomain
-  )
+  return getAuthEmailDomainsSetting(settings)[0] ?? defaultAuthEmailDomain
+}
+
+export function useAuthEmailDomains() {
+  const settingsQuery = useSystemSettings()
+  return getAuthEmailDomainsSetting(settingsQuery.data)
 }
 
 export function useAuthEmailDomain() {

@@ -7,9 +7,13 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { CodeInputWithButton } from "./code-button"
-import { buildAuthEmail, validateAuthPassword } from "@/config/auth"
+import {
+  buildAuthEmail,
+  resolveAuthEmailDomain,
+  validateAuthPassword,
+} from "@/config/auth"
 import { useAuth } from "@/contexts/auth-context"
-import { useAuthEmailDomain } from "@/hooks/use-system-settings"
+import { useAuthEmailDomains } from "@/hooks/use-system-settings"
 import { fieldError } from "./form-utils"
 
 type PasswordResetFormValues = {
@@ -22,7 +26,9 @@ type PasswordResetFormValues = {
 export function PasswordResetForm() {
   const navigate = useNavigate()
   const { resetPassword, sendResetCode } = useAuth()
-  const emailDomain = useAuthEmailDomain()
+  const emailDomains = useAuthEmailDomains()
+  const [emailDomain, setEmailDomain] = useState("")
+  const selectedEmailDomain = resolveAuthEmailDomain(emailDomains, emailDomain)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   const form = useForm({
@@ -34,7 +40,7 @@ export function PasswordResetForm() {
     } as PasswordResetFormValues,
     onSubmit: async ({ value }) => {
       await resetPassword({
-        email: buildAuthEmail(value.emailPrefix, emailDomain),
+        email: buildAuthEmail(value.emailPrefix, selectedEmailDomain),
         code: value.code.trim(),
         new_password: value.password,
       })
@@ -73,7 +79,9 @@ export function PasswordResetForm() {
                     id="email"
                     label="邮箱"
                     value={field.state.value}
-                    emailDomain={emailDomain}
+                    emailDomains={emailDomains}
+                    emailDomain={selectedEmailDomain}
+                    onEmailDomainChange={setEmailDomain}
                     onChange={(value) => field.handleChange(value)}
                     onBlur={field.handleBlur}
                   />
@@ -105,7 +113,7 @@ export function PasswordResetForm() {
                         label="验证码"
                         email={
                           emailPrefix.trim()
-                            ? buildAuthEmail(emailPrefix, emailDomain)
+                            ? buildAuthEmail(emailPrefix, selectedEmailDomain)
                             : ""
                         }
                         code={field.state.value}

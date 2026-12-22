@@ -14,18 +14,36 @@ import { getMockSystemSettingValue } from "./system-settings"
 import { randomDelay } from "@/mocks/utils"
 
 function parseStringList(value: string | undefined) {
-  return (value ?? "@sjtu.edu.cn")
+  return (value ?? "@sjtu.edu.cn,@alumni.sjtu.edu.cn")
     .split(/[\s,]+/)
     .map((item) => item.trim().toLowerCase())
     .filter(Boolean)
 }
 
+function emailDomain(email: string) {
+  const [local, domain, ...rest] = email.trim().toLowerCase().split("@")
+  if (!local || !domain || rest.length > 0) return ""
+  return domain
+}
+
+function isAllowedEmailDomain(email: string) {
+  const domain = emailDomain(email)
+  if (!domain) return false
+  const allowed = parseStringList(
+    getMockSystemSettingValue("auth.email_domain")
+  )
+  return allowed.some((item) => item === `@${domain}`)
+}
+
 function isAllowedRegistrationEmail(email: string) {
+  const normalized = email.trim().toLowerCase()
+  const domain = emailDomain(normalized)
+  if (!domain) return false
   const allowed = parseStringList(
     getMockSystemSettingValue("auth.registration.email_whitelist")
   )
   return allowed.some((item) =>
-    item.startsWith("@") ? email.endsWith(item) : email === item
+    item.startsWith("@") ? item === `@${domain}` : normalized === item
   )
 }
 
@@ -66,13 +84,14 @@ export const authHandlers = [
         { status: 400 }
       )
     }
-    if (!consumeMockCode(body.email, body.code)) {
+    const email = body.email.toLowerCase()
+    if (!consumeMockCode(email, body.code)) {
       return HttpResponse.json(
         { error: "invalid verification code" },
         { status: 400 }
       )
     }
-    const user = addUser(body.email, body.password)
+    const user = addUser(email, body.password)
     setMockSessionUserID(user.id)
     return HttpResponse.json(toAuthUserDTO(user), { status: 201 })
   }),
@@ -86,7 +105,14 @@ export const authHandlers = [
         { status: 400 }
       )
     }
-    const user = findUserByEmail(body.email)
+    const email = body.email.toLowerCase()
+    if (!isAllowedEmailDomain(email)) {
+      return HttpResponse.json(
+        { error: "email domain not allowed" },
+        { status: 403 }
+      )
+    }
+    const user = findUserByEmail(email)
     if (!user || user.password !== body.password) {
       return HttpResponse.json(
         { error: "invalid credentials" },
@@ -122,10 +148,17 @@ export const authHandlers = [
     if (!body.email) {
       return HttpResponse.json({ error: "email is required" }, { status: 400 })
     }
-    if (!findUserByEmail(body.email)) {
+    const email = body.email.toLowerCase()
+    if (!isAllowedEmailDomain(email)) {
+      return HttpResponse.json(
+        { error: "email domain not allowed" },
+        { status: 403 }
+      )
+    }
+    if (!findUserByEmail(email)) {
       return HttpResponse.json({ error: "user not found" }, { status: 404 })
     }
-    setMockCode(body.email)
+    setMockCode(email)
     return HttpResponse.json({ message: "ok" })
   }),
 
@@ -142,13 +175,20 @@ export const authHandlers = [
         { status: 400 }
       )
     }
-    if (!consumeMockCode(body.email, body.code)) {
+    const email = body.email.toLowerCase()
+    if (!isAllowedEmailDomain(email)) {
+      return HttpResponse.json(
+        { error: "email domain not allowed" },
+        { status: 403 }
+      )
+    }
+    if (!consumeMockCode(email, body.code)) {
       return HttpResponse.json(
         { error: "invalid verification code" },
         { status: 400 }
       )
     }
-    const user = findUserByEmail(body.email)
+    const user = findUserByEmail(email)
     if (!user) {
       return HttpResponse.json({ error: "user not found" }, { status: 404 })
     }

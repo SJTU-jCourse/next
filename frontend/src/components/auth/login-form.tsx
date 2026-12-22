@@ -6,9 +6,9 @@ import { PasswordInput } from "@/components/auth/password-input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { buildAuthEmail } from "@/config/auth"
+import { buildAuthEmail, resolveAuthEmailDomain } from "@/config/auth"
 import { useAuth } from "@/contexts/auth-context"
-import { useAuthEmailDomain } from "@/hooks/use-system-settings"
+import { useAuthEmailDomains } from "@/hooks/use-system-settings"
 import { fieldError } from "./form-utils"
 
 type LoginFormValues = {
@@ -22,7 +22,9 @@ export function LoginForm() {
   const { login } = useAuth()
   const navigate = useNavigate()
   const search = routeApi.useSearch()
-  const emailDomain = useAuthEmailDomain()
+  const emailDomains = useAuthEmailDomains()
+  const [emailDomain, setEmailDomain] = useState("")
+  const selectedEmailDomain = resolveAuthEmailDomain(emailDomains, emailDomain)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   const form = useForm({
@@ -32,7 +34,7 @@ export function LoginForm() {
     } as LoginFormValues,
     onSubmit: async ({ value }) => {
       await login({
-        email: buildAuthEmail(value.emailPrefix, emailDomain),
+        email: buildAuthEmail(value.emailPrefix, selectedEmailDomain),
         password: value.password,
       })
       await navigate({ href: search.redirect ?? "/", replace: true })
@@ -73,7 +75,9 @@ export function LoginForm() {
                     onChange={(value) => field.handleChange(value)}
                     onBlur={field.handleBlur}
                     placeholder="jAccount"
-                    emailDomain={emailDomain}
+                    emailDomains={emailDomains}
+                    emailDomain={selectedEmailDomain}
+                    onEmailDomainChange={setEmailDomain}
                   />
                   {error && (
                     <p className="text-sm text-destructive" role="alert">
