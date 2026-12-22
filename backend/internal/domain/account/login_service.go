@@ -50,7 +50,7 @@ func (s *LoginService) LoginWithConfig(ctx context.Context, email, password stri
 		return nil, security.ErrInvalidCredentials
 	}
 
-	if s.isLocked(ctx, normalized, config) {
+	if s.isLocked(ctx, username, config) {
 		return nil, security.ErrLoginLocked
 	}
 
@@ -59,15 +59,15 @@ func (s *LoginService) LoginWithConfig(ctx context.Context, email, password stri
 		return nil, err
 	}
 	if acct == nil {
-		return nil, s.recordFailure(ctx, normalized, config)
+		return nil, s.recordFailure(ctx, username, config)
 	}
 	if strings.TrimSpace(acct.PasswordHash) == "" {
 		return nil, security.ErrPasswordNotSet
 	}
 	if !s.hasher.Verify(password, acct.PasswordHash) {
-		return nil, s.recordFailure(ctx, normalized, config)
+		return nil, s.recordFailure(ctx, username, config)
 	}
-	_ = s.attempts.Reset(ctx, normalized)
+	_ = s.attempts.Reset(ctx, username)
 	return acct, nil
 }
 

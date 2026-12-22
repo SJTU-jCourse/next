@@ -27,7 +27,7 @@ import {
 } from "@/hooks/use-admin-user"
 import { useUserPoints } from "@/hooks/use-point"
 import { useUserReviews } from "@/hooks/use-review"
-import { useAuthEmailDomain } from "@/hooks/use-system-settings"
+import { useAuthEmailDomains } from "@/hooks/use-system-settings"
 import { getErrorMessage } from "./admin-utils"
 
 const reviewPageSize = 20
@@ -53,7 +53,7 @@ export function AdminUserQueryTab({
   const email = search.email ?? ""
   const username = search.username ?? ""
   const reviewID = search.review_id
-  const emailDomain = useAuthEmailDomain()
+  const emailDomains = useAuthEmailDomains()
   const page = Math.max(1, search.page ?? 1)
 
   const hasLookup = Boolean(email || username || reviewID)
@@ -147,11 +147,11 @@ export function AdminUserQueryTab({
       <h2 className="text-lg font-medium">查询条件</h2>
 
       <AdminUserSearchForm
-        key={`${email}:${username}:${reviewID ?? ""}:${emailDomain}`}
+        key={`${email}:${username}:${reviewID ?? ""}:${emailDomains.join(",")}`}
         email={email}
         username={username}
         reviewID={reviewID}
-        emailDomain={emailDomain}
+        emailDomains={emailDomains}
         onSearch={handleSearch}
       />
 

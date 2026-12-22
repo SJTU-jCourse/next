@@ -18,7 +18,9 @@ type RegistrationConfig struct {
 	EmailWhitelist []string
 }
 
-var DefaultRegistrationConfig = RegistrationConfig{}
+var DefaultRegistrationConfig = RegistrationConfig{
+	EmailWhitelist: identity.DefaultEmailDomains(),
+}
 
 type RegistrationService struct {
 	accountRepo identity.Repository

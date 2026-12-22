@@ -7,9 +7,13 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { CodeInputWithButton } from "./code-button"
-import { buildAuthEmail, validateAuthPassword } from "@/config/auth"
+import {
+  buildAuthEmail,
+  resolveAuthEmailDomain,
+  validateAuthPassword,
+} from "@/config/auth"
 import { useAuth } from "@/contexts/auth-context"
-import { useAuthEmailDomain } from "@/hooks/use-system-settings"
+import { useAuthEmailDomains } from "@/hooks/use-system-settings"
 import { fieldError } from "./form-utils"
 
 type RegisterFormValues = {
@@ -21,7 +25,9 @@ type RegisterFormValues = {
 
 export function RegisterForm() {
   const { register, sendRegisterCode } = useAuth()
-  const emailDomain = useAuthEmailDomain()
+  const emailDomains = useAuthEmailDomains()
+  const [emailDomain, setEmailDomain] = useState("")
+  const selectedEmailDomain = resolveAuthEmailDomain(emailDomains, emailDomain)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   const form = useForm({
@@ -33,7 +39,7 @@ export function RegisterForm() {
     } as RegisterFormValues,
     onSubmit: async ({ value }) => {
       await register({
-        email: buildAuthEmail(value.emailPrefix, emailDomain),
+        email: buildAuthEmail(value.emailPrefix, selectedEmailDomain),
         code: value.code.trim(),
         password: value.password,
       })
@@ -74,7 +80,9 @@ export function RegisterForm() {
                     onChange={(value) => field.handleChange(value)}
                     onBlur={field.handleBlur}
                     placeholder="jAccount"
-                    emailDomain={emailDomain}
+                    emailDomains={emailDomains}
+                    emailDomain={selectedEmailDomain}
+                    onEmailDomainChange={setEmailDomain}
                   />
                   {error && (
                     <p className="text-sm text-destructive" role="alert">
@@ -104,7 +112,7 @@ export function RegisterForm() {
                         label="验证码"
                         email={
                           emailPrefix.trim()
-                            ? buildAuthEmail(emailPrefix, emailDomain)
+                            ? buildAuthEmail(emailPrefix, selectedEmailDomain)
                             : ""
                         }
                         code={field.state.value}

@@ -133,8 +133,18 @@ export function consumeMockCode(email: string, code: string): boolean {
   return true
 }
 
+function emailPrefix(email: string) {
+  return email.trim().toLowerCase().split("@")[0]
+}
+
 export function findUserByEmail(email: string): MockUser | undefined {
-  return mockUsers.find((u) => u.email === email)
+  const normalized = email.trim().toLowerCase()
+  const prefix = emailPrefix(normalized)
+  return mockUsers.find(
+    (u) =>
+      u.email.trim().toLowerCase() === normalized ||
+      emailPrefix(u.email) === prefix
+  )
 }
 
 export function findUserByID(id: number): MockUser | undefined {
@@ -143,11 +153,12 @@ export function findUserByID(id: number): MockUser | undefined {
 
 export function addUser(email: string, password: string): MockUser {
   const id = Math.max(0, ...mockUsers.map((u) => u.id)) + 1
-  const username = email.split("@")[0]
+  const normalized = email.trim().toLowerCase()
+  const username = emailPrefix(normalized)
   const user = normalizeMockUser({
     id,
     username,
-    email,
+    email: normalized,
     password,
     role: "user",
   })
