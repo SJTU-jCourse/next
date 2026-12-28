@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -160,66 +161,74 @@ func parseCSV(f io.Reader) ([]course.ImportRow, error) {
 	var rows []course.ImportRow
 	for {
 		record, err := r.Read()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
 			return nil, fmt.Errorf("第 %d 条数据的列数或引号格式错误", len(rows)+1)
 		}
 		line, _ := r.FieldPos(0)
-		for _, field := range record {
-			if !utf8.ValidString(field) || strings.ContainsRune(field, 0) {
-				return nil, fmt.Errorf("第 %d 行编码错误，请使用 UTF-8", line)
-			}
+		row, err := parseCourseRecord(record, colIndex, line)
+		if err != nil {
+			return nil, err
 		}
-
-		get := func(name string) string {
-			if i, ok := colIndex[name]; ok && i < len(record) {
-				return strings.TrimSpace(record[i])
-			}
-			return ""
-		}
-
-		allTeachers := parseTeacherField(get("合上教师"))
-		mainTeacher := parseMainTeacher(get("任课教师"))
-		credit, err := parseFloat(get("学分"))
-		if err != nil || math.IsNaN(float64(credit)) || math.IsInf(float64(credit), 0) || credit < 0 {
-			return nil, fmt.Errorf("第 %d 行学分无效", line)
-		}
-		categories := parseList(get("通识课归属模块"))
-		targetYears := parseList(get("年级"))
-		department := get("开课院系")
-
-		// 研究生院 → add "研究生" category
-		if department == "研究生院" && !slices.Contains(categories, "研究生") {
-			categories = append(categories, "研究生")
-		}
-
-		// empty main teacher → use first all-teacher
-		if mainTeacher.Code == "" && len(allTeachers) > 0 {
-			mainTeacher = allTeachers[0]
-		}
-
-		// strip (研) suffix from course name
-		courseName := strings.TrimSpace(gradSuffixRe.ReplaceAllString(get("课程名称"), ""))
-
-		if courseName == "" || get("课程号") == "" {
-			return nil, fmt.Errorf("第 %d 行缺少课程号或课程名称", line)
-		}
-		rows = append(rows, course.ImportRow{
-			CourseCode:  get("课程号"),
-			CourseName:  courseName,
-			Credit:      credit,
-			Department:  department,
-			Language:    get("授课语言"),
-			Categories:  categories,
-			TargetYears: targetYears,
-			MainTeacher: mainTeacher,
-			AllTeachers: allTeachers,
-		})
+		rows = append(rows, row)
 	}
 	if len(rows) == 0 {
 		return nil, fmt.Errorf("CSV 没有课程数据")
 	}
 	return rows, nil
+}
+
+func parseCourseRecord(record []string, colIndex map[string]int, line int) (course.ImportRow, error) {
+	for _, field := range record {
+		if !utf8.ValidString(field) || strings.ContainsRune(field, 0) {
+			return course.ImportRow{}, fmt.Errorf("第 %d 行编码错误，请使用 UTF-8", line)
+		}
+	}
+
+	get := func(name string) string {
+		if i, ok := colIndex[name]; ok && i < len(record) {
+			return strings.TrimSpace(record[i])
+		}
+		return ""
+	}
+
+	allTeachers := parseTeacherField(get("合上教师"))
+	mainTeacher := parseMainTeacher(get("任课教师"))
+	credit, err := parseFloat(get("学分"))
+	if err != nil || math.IsNaN(float64(credit)) || math.IsInf(float64(credit), 0) || credit < 0 {
+		return course.ImportRow{}, fmt.Errorf("第 %d 行学分无效", line)
+	}
+	categories := parseList(get("通识课归属模块"))
+	targetYears := parseList(get("年级"))
+	department := get("开课院系")
+
+	// 研究生院 → add "研究生" category
+	if department == "研究生院" && !slices.Contains(categories, "研究生") {
+		categories = append(categories, "研究生")
+	}
+
+	// empty main teacher → use first all-teacher
+	if mainTeacher.Code == "" && len(allTeachers) > 0 {
+		mainTeacher = allTeachers[0]
+	}
+
+	// strip (研) suffix from course name
+	courseName := strings.TrimSpace(gradSuffixRe.ReplaceAllString(get("课程名称"), ""))
+
+	if courseName == "" || get("课程号") == "" {
+		return course.ImportRow{}, fmt.Errorf("第 %d 行缺少课程号或课程名称", line)
+	}
+	return course.ImportRow{
+		CourseCode:  get("课程号"),
+		CourseName:  courseName,
+		Credit:      credit,
+		Department:  department,
+		Language:    get("授课语言"),
+		Categories:  categories,
+		TargetYears: targetYears,
+		MainTeacher: mainTeacher,
+		AllTeachers: allTeachers,
+	}, nil
 }

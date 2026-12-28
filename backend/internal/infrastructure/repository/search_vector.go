@@ -91,7 +91,10 @@ func TeacherSearchVectorExpr(config, code, searchName string) clause.Expr {
 }
 
 func RefreshCourseSearchVectors(db *gorm.DB, semesters ...string) error {
-	config := SearchConfig(db)
+	return refreshCourseSearchVectors(db.Statement.Context, db, SearchConfig(db), semesters...)
+}
+
+func refreshCourseSearchVectors(ctx context.Context, db *gorm.DB, config string, semesters ...string) error {
 	query := `
 		UPDATE courses AS c
 		SET search_vector =
@@ -106,7 +109,7 @@ func RefreshCourseSearchVectors(db *gorm.DB, semesters ...string) error {
 		query += "\n\t\tAND c.last_semester IN ?"
 		args = append(args, semesters)
 	}
-	return gorm.G[CourseEntity](db).Exec(context.Background(), query, args...)
+	return gorm.G[CourseEntity](db).Exec(ctx, query, args...)
 }
 
 func RefreshReviewSearchVectors(db *gorm.DB) error {

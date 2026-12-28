@@ -20,7 +20,7 @@ const importBatchSize = 100
 func (r *CourseRepository) ImportCourses(ctx context.Context, semester string, rows []course.ImportRow) (course.ImportResult, error) {
 	result := course.ImportResult{Rows: len(rows)}
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		ids, err := r.importTeachers(tx, semester, rows)
+		ids, err := r.importTeachers(ctx, tx, semester, rows)
 		if err != nil {
 			return err
 		}
@@ -30,10 +30,10 @@ func (r *CourseRepository) ImportCourses(ctx context.Context, semester string, r
 		}
 		result.Courses = len(courses)
 		result.Skipped = skipped
-		if err := importOfferings(tx, semester, courses); err != nil {
+		if err := importOfferings(ctx, tx, semester, courses); err != nil {
 			return err
 		}
-		return RefreshCourseSearchVectors(tx, semester)
+		return refreshCourseSearchVectors(ctx, tx, r.searchConfig, semester)
 	})
 	if err != nil {
 		return course.ImportResult{}, err
@@ -43,7 +43,21 @@ func (r *CourseRepository) ImportCourses(ctx context.Context, semester string, r
 	return result, nil
 }
 
-func (r *CourseRepository) importTeachers(tx *gorm.DB, semester string, rows []course.ImportRow) (map[string]int, error) {
+// The import writes a PostgreSQL expression into the vector read as text by TeacherEntity.
+type teacherImportRecord struct {
+	Code         string
+	Name         string
+	Department   string
+	Title        string
+	SearchVector clause.Expr `gorm:"type:tsvector"`
+	LastSemester string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+func (teacherImportRecord) TableName() string { return TeacherEntity{}.TableName() }
+
+func (r *CourseRepository) importTeachers(ctx context.Context, tx *gorm.DB, semester string, rows []course.ImportRow) (map[string]int, error) {
 	teachers := map[string]course.ImportTeacher{}
 	for _, row := range rows {
 		for _, t := range row.AllTeachers {
@@ -52,14 +66,16 @@ func (r *CourseRepository) importTeachers(tx *gorm.DB, semester string, rows []c
 			}
 		}
 	}
-	now := time.Now()
-	batch := make([]map[string]any, 0, len(teachers))
+	batch := make([]teacherImportRecord, 0, len(teachers))
 	for _, code := range slices.Sorted(maps.Keys(teachers)) {
 		t := teachers[code]
-		batch = append(batch, map[string]any{
-			"code": code, "name": t.Name, "department": t.Department, "title": t.Title,
-			"search_vector": TeacherSearchVectorExpr(r.searchConfig, code, teacher.NewSearchName(t.Name)),
-			"last_semester": semester, "created_at": now, "updated_at": now,
+		batch = append(batch, teacherImportRecord{
+			Code:         code,
+			Name:         t.Name,
+			Department:   t.Department,
+			Title:        t.Title,
+			SearchVector: TeacherSearchVectorExpr(r.searchConfig, code, teacher.NewSearchName(t.Name)),
+			LastSemester: semester,
 		})
 	}
 	conflict := clause.OnConflict{
@@ -67,14 +83,14 @@ func (r *CourseRepository) importTeachers(tx *gorm.DB, semester string, rows []c
 		DoUpdates: clause.AssignmentColumns([]string{"name", "department", "title", "search_vector", "last_semester", "updated_at"}),
 		Where:     clause.Where{Exprs: []clause.Expression{clause.Expr{SQL: "teachers.last_semester <= excluded.last_semester"}}},
 	}
-	for chunk := range slices.Chunk(batch, importBatchSize) {
-		if err := tx.Model(&TeacherEntity{}).Clauses(conflict).Create(&chunk).Error; err != nil {
+	if len(batch) > 0 {
+		if err := gorm.G[teacherImportRecord](tx, conflict).CreateInBatches(ctx, &batch, importBatchSize); err != nil {
 			return nil, err
 		}
 	}
 	// A main teacher may already exist without appearing in this file's teaching teams.
-	var stored []TeacherEntity
-	if err := tx.Select("id", "code").Find(&stored).Error; err != nil {
+	stored, err := gorm.G[TeacherEntity](tx).Select("id, code").Find(ctx)
+	if err != nil {
 		return nil, err
 	}
 	ids := make(map[string]int, len(stored))
@@ -130,19 +146,19 @@ func aggregateCourses(semester string, rows []course.ImportRow, ids map[string]i
 	return courses, skipped
 }
 
-func importOfferings(tx *gorm.DB, semester string, courses []CourseEntity) error {
+func importOfferings(ctx context.Context, tx *gorm.DB, semester string, courses []CourseEntity) error {
 	conflict := clause.OnConflict{
 		Columns:   []clause.Column{{Name: "code"}, {Name: "main_teacher_id"}},
 		DoUpdates: clause.AssignmentColumns([]string{"department", "language", "last_semester", "target_years", "categories", "teacher_ids"}),
 		Where:     clause.Where{Exprs: []clause.Expression{clause.Expr{SQL: "courses.last_semester <= excluded.last_semester"}}},
 	}
-	if err := tx.Clauses(conflict).CreateInBatches(&courses, importBatchSize).Error; err != nil {
+	if err := gorm.G[CourseEntity](tx, conflict).CreateInBatches(ctx, &courses, importBatchSize); err != nil {
 		return err
 	}
 
 	// PostgreSQL omits rows skipped by ON CONFLICT ... WHERE from RETURNING.
-	var stored []CourseEntity
-	if err := tx.Select("id", "code", "main_teacher_id").Find(&stored).Error; err != nil {
+	stored, err := gorm.G[CourseEntity](tx).Select("id, code, main_teacher_id").Find(ctx)
+	if err != nil {
 		return err
 	}
 	ids := make(map[importKey]int, len(stored))
@@ -164,8 +180,8 @@ func importOfferings(tx *gorm.DB, semester string, courses []CourseEntity) error
 			TeacherIDs:  c.TeacherIDs,
 		})
 	}
-	return tx.Clauses(clause.OnConflict{
+	return gorm.G[OfferedCourseEntity](tx, clause.OnConflict{
 		Columns:   []clause.Column{{Name: "course_id"}, {Name: "semester"}},
 		DoUpdates: clause.AssignmentColumns([]string{"language", "target_years", "categories", "teacher_ids", "created_at"}),
-	}).CreateInBatches(&offerings, importBatchSize).Error
+	}).CreateInBatches(ctx, &offerings, importBatchSize)
 }

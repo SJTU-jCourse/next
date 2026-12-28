@@ -3,6 +3,8 @@ package repository_test
 import (
 	"testing"
 
+	"gorm.io/gorm"
+
 	"jcourse/internal/domain/course"
 	"jcourse/internal/infrastructure/repository"
 )
@@ -20,15 +22,15 @@ func TestImportCourseOfferings(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	var stored repository.CourseEntity
-	if err := db.Where("code = ?", "CS1").First(&stored).Error; err != nil {
+	stored, err := gorm.G[repository.CourseEntity](db).Where("code = ?", "CS1").First(t.Context())
+	if err != nil {
 		t.Fatal(err)
 	}
 	if stored.Language != "英文" || stored.LastSemester != latest {
 		t.Fatalf("latest course changed: %+v", stored)
 	}
-	var offerings []repository.OfferedCourseEntity
-	if err := db.Where("course_id = ?", stored.ID).Order("semester").Find(&offerings).Error; err != nil {
+	offerings, err := gorm.G[repository.OfferedCourseEntity](db).Where("course_id = ?", stored.ID).Order("semester").Find(t.Context())
+	if err != nil {
 		t.Fatal(err)
 	}
 	if len(offerings) != 2 || offerings[0].Language != "中文" || offerings[1].Language != "英文" {
@@ -40,8 +42,8 @@ func TestImportCourseOfferings(t *testing.T) {
 	if _, err := repo.ImportCourses(t.Context(), latest, []course.ImportRow{row}); err == nil {
 		t.Fatal("expected invalid teacher error")
 	}
-	var count int64
-	if err := db.Model(&repository.TeacherEntity{}).Where("code = ?", "T2").Count(&count).Error; err != nil || count != 0 {
+	count, err := gorm.G[repository.TeacherEntity](db).Where("code = ?", "T2").Count(t.Context(), "*")
+	if err != nil || count != 0 {
 		t.Fatalf("rollback failed, count=%d err=%v", count, err)
 	}
 }

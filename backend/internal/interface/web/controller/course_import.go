@@ -45,8 +45,12 @@ func ImportCourses(command application.CourseImportCommand) gin.HandlerFunc {
 			respondError(c, err)
 			return
 		}
-		defer file.Close()
 		ctx := req.Context()
+		defer func() {
+			if err := file.Close(); err != nil {
+				logx.Warn(ctx, "close course CSV", "err", err)
+			}
+		}()
 		result, err := command.Import(ctx, strings.TrimSpace(req.PostForm.Get("semester")), file)
 		if err != nil {
 			if _, ok := errors.AsType[*apperr.AppError](err); !ok {
