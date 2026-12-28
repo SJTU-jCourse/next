@@ -47,7 +47,7 @@ async function fetchWithDefaults(
   csrf?: string
 ) {
   const headers = new Headers(init?.headers)
-  if (!headers.has("Content-Type"))
+  if (!(init?.body instanceof FormData) && !headers.has("Content-Type"))
     headers.set("Content-Type", "application/json")
   if (csrf && !headers.has(CSRF_HEADER)) headers.set(CSRF_HEADER, csrf)
 

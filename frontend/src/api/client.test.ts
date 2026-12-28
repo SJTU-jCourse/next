@@ -6,6 +6,31 @@ describe("apiClient CSRF handling", () => {
     vi.unstubAllGlobals()
   })
 
+  it("lets the browser set the multipart boundary for CSV uploads", async () => {
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (requestURL(input) === "/api/auth/csrf") {
+          return new Response(null, {
+            status: 204,
+            headers: { "X-CSRF-Token": "token" },
+          })
+        }
+        expect(requestURL(input)).toBe("/api/admin/course/import")
+        expect(headerValue(init, "X-CSRF-Token")).toBe("token")
+        expect(new Headers(init?.headers).has("Content-Type")).toBe(false)
+        expect(init?.body).toBe(body)
+        return jsonResponse({ rows: 1, courses: 1, skipped_rows: 0 })
+      }
+    )
+    vi.stubGlobal("fetch", fetchMock)
+    const { importCourses } = await import("./course-import")
+    const body = new FormData()
+    body.set("semester", "2025-2026-1")
+    body.set("file", new Blob(["test"]), "courses.csv")
+    await importCourses(body)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
   it("shares one CSRF token request across concurrent unsafe requests", async () => {
     const fetchMock = vi.fn(
       async (...[input]: [RequestInfo | URL, RequestInit?]) => {

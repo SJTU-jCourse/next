@@ -96,12 +96,7 @@ JCOURSE_SERVER_ADDR=:9090 go run cmd/api/main.go --config config/config.yaml
 
 ## 数据导入
 
-课程导入入口位于 `backend/cmd/importer`，默认读取 `backend/data/<semester>.csv`：
-
-```bash
-cd backend
-go run cmd/importer/main.go --target-dsn "$TARGET_DSN" --semester 2025-2026-1
-```
+管理员登录后进入「管理 → 课程导入」，选择教务导出的 UTF-8 CSV 文件（最多 10 MB），确认学期后提交。文件名如 `2025-2026-1.csv` 时会自动填写学期。导入使用 API 服务的数据库连接，详见[接口说明](backend/README.md#数据导入)。
 
 ## 开发约定
 

@@ -172,6 +172,8 @@ func NewRouter(container *app.ServiceContainer, conf config.AppConfig) *gin.Engi
 		siteStatsGroup.GET("/daily/:date", siteStatsController.GetByDate)
 		siteStatsGroup.GET("/daily", siteStatsController.ListDaily)
 	}
+	apiGroup.POST("/admin/course/import", middleware.RequireAdmin(), controller.ImportCourses(container.CourseImport))
+
 	adminUserGroup := apiGroup.Group("/admin/user", middleware.RequireAdmin())
 	{
 		adminUserGroup.GET("", adminUserController.GetUser)

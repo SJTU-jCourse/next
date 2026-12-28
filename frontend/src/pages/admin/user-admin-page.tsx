@@ -1,3 +1,4 @@
+import { CourseImportTab } from "@/components/admin/course-import-tab"
 import { getRouteApi, useNavigate } from "@tanstack/react-router"
 import { AuditLogsTab } from "@/components/admin/audit-logs-tab"
 import { AdminUserQueryTab } from "@/components/admin/admin-user-query-tab"
@@ -16,6 +17,7 @@ const adminTabs = [
   "system-api-key",
   "system-settings",
   "announcement",
+  "course-import",
   "audit-log",
 ] as const
 type AdminTab = (typeof adminTabs)[number]
@@ -68,6 +70,7 @@ export function UserAdminPage() {
               <TabsTrigger value="system-api-key">系统 API Key</TabsTrigger>
               <TabsTrigger value="system-settings">系统设置</TabsTrigger>
               <TabsTrigger value="announcement">公告</TabsTrigger>
+              <TabsTrigger value="course-import">课程导入</TabsTrigger>
               <TabsTrigger value="audit-log">审计日志</TabsTrigger>
             </TabsList>
 
@@ -95,6 +98,10 @@ export function UserAdminPage() {
 
             <TabsContent value="announcement" className="space-y-4">
               <AnnouncementsTab />
+            </TabsContent>
+
+            <TabsContent value="course-import">
+              <CourseImportTab />
             </TabsContent>
 
             <TabsContent value="audit-log" className="space-y-4">

@@ -17,7 +17,6 @@ backend/
 ├── cmd/
 │   ├── api/          # HTTP API 服务
 │   ├── taskworker/   # Asynq worker 与定时任务
-│   ├── importer/     # 课程 CSV 导入
 │   └── migrate_v1/   # 旧版本数据迁移工具
 ├── config/           # 配置结构与示例配置
 ├── data/             # 本地导入数据目录
@@ -101,13 +100,14 @@ go test -tags test ./internal/infrastructure/repository -run TestCourseHotReposi
 
 ## 数据导入
 
-课程导入工具默认读取 `data/<semester>.csv`：
+管理员可在「管理 → 课程导入」上传文件，或调用 `POST /api/admin/course/import`。会话登录时需携带同一会话从 `GET /api/auth/csrf` 取得的 `X-CSRF-Token`。请求使用 `multipart/form-data`，包含以下字段。
 
-```bash
-go run cmd/importer/main.go --target-dsn "$TARGET_DSN" --semester 2025-2026-1
-```
+- `semester` 为连续学年和学期序号（1、2 或 3），例如 `2025-2026-1`。
+- `file` 为单个 UTF-8 CSV 文件（最多 10 MB，允许 BOM）。反向代理的请求体限制需容纳文件和表单开销。
 
-对应文件路径为 `backend/data/2025-2026-1.csv`。
+表头须包含课程号、课程名称、学分、合上教师、任课教师、开课院系、授课语言、通识课归属模块、年级。允许其他列。合上教师格式为 `工号/姓名/职称[院系]`，多位教师用英文分号分隔。任课教师填写 `工号|姓名` 或工号，留空时取合上教师中的第一位。
+
+成功返回示例为 `{"rows":120,"courses":100,"skipped_rows":2}`，分别为读取行数、按课程号和主讲教师合并后的课程数、无法匹配主讲教师的行数。重复导入会更新该学期的开课记录，不删除未上传的课程。全部无法匹配时拒绝导入，数据库写入失败时整批回滚。
 
 ## 配置重点
 

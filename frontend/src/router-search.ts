@@ -44,6 +44,7 @@ export type UserAdminSearch = {
   tab?:
     | "user"
     | "admin"
+    | "course-import"
     | "system-api-key"
     | "system-settings"
     | "announcement"
@@ -167,6 +168,7 @@ export function validateUserAdminSearch(search: SearchRecord): UserAdminSearch {
     tab: enumParam(search.tab, [
       "user",
       "admin",
+      "course-import",
       "system-api-key",
       "system-settings",
       "announcement",

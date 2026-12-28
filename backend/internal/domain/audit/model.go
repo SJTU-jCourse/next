@@ -8,6 +8,8 @@ import (
 )
 
 const (
+	ActionCourseImport              = "course.import"
+	TargetTypeSemester              = "semester"
 	ActionUserSuspend               = "user.suspend"
 	ActionUserUnsuspend             = "user.unsuspend"
 	ActionUserPasswordReset         = "user.password_reset"

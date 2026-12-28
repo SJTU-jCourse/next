@@ -17,6 +17,7 @@ import (
 )
 
 type ServiceContainer struct {
+	CourseImport          application.CourseImportCommand
 	ReviewQuery           *application.ReviewQueryService
 	ReviewCommand         *application.ReviewCommandService
 	CourseQuery           *application.CourseQueryService
@@ -153,6 +154,7 @@ func NewServiceContainer(conf config.AppConfig) *ServiceContainer {
 		ReviewQuery:           reviewQuery,
 		ReviewCommand:         reviewCommand,
 		CourseQuery:           courseQuery,
+		CourseImport:          courseRepo.ImportCourses,
 		CourseCommand:         courseCommand,
 		CourseEnrollmentQuery: courseEnrollmentQuery,
 		TeacherQuery:          teacherQuery,
