@@ -48,6 +48,13 @@ function isAllowedRegistrationEmail(email: string) {
 }
 
 export const authHandlers = [
+  http.get("/api/auth/csrf", () =>
+    new HttpResponse(null, {
+      status: 204,
+      headers: { "X-CSRF-Token": "mock-csrf-token" },
+    })
+  ),
+
   http.post("/api/auth/register/code", async ({ request }) => {
     await randomDelay()
     const body = (await request.json()) as { email: string }

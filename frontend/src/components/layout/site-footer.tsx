@@ -1,14 +1,13 @@
 import { Link } from "@tanstack/react-router"
 import { brand } from "@/config/brand"
 
+const year = new Date().getFullYear()
 const footerLinks = [
   { to: "/about", label: "关于" },
   { to: "/faq", label: "常见问题" },
 ]
 
 export function SiteFooter() {
-  const year = new Date().getFullYear()
-
   return (
     <footer className="border-t bg-background">
       <div className="mx-auto flex max-w-360 flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">

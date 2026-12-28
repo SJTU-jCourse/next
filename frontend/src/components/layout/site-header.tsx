@@ -120,10 +120,9 @@ function HeaderSearch() {
         sideOffset={8}
         className="w-[min(calc(100vw-2rem),20rem)]"
       >
-        <Command shouldFilter={false} loop>
+        <Command label="搜索关键词" shouldFilter={false} loop>
           <CommandInput
             autoFocus
-            aria-label="搜索关键词"
             placeholder="搜索..."
             value={query}
             onValueChange={setQuery}

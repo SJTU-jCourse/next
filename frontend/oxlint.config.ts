@@ -10,7 +10,7 @@ export default defineConfig({
   plugins: ["typescript", "react", "oxc", "unicorn", "react-perf", "import"],
   settings: {
     react: {
-      version: "19.2.6",
+      version: "19.3.1",
     },
     "tailwindcss" :{
       "entryPoint": "src/index.css"

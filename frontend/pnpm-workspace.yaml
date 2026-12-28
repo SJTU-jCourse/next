@@ -4,3 +4,8 @@ allowBuilds:
   msw: true
 
 nodeVersion: "24.0.0"
+
+# Remove when the upstream packages accept patched releases.
+overrides:
+  "@tailwindcss/typography>postcss-selector-parser": ^6.1.6
+  "workbox-build>glob": ^15.0.16
