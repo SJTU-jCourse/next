@@ -15,7 +15,7 @@ import { useCourseDetail } from "@/hooks/use-course"
 import { useReview, useUpdateReview } from "@/hooks/use-review"
 import { useAuth } from "@/contexts/auth-context"
 import { getCourseSemesters } from "@/lib/course-semesters"
-import type { CreateReviewCommand, UpdateReviewCommand } from "@/api/review"
+import type { UpdateReviewCommand } from "@/api/review"
 
 const routeApi = getRouteApi("/app/review/$reviewID/edit")
 
@@ -30,14 +30,6 @@ export function EditReviewPage() {
   const { mutateAsync, isPending } = useUpdateReview()
   const semesters = course ? getCourseSemesters(course) : undefined
 
-  async function handleSubmit(cmd: CreateReviewCommand | UpdateReviewCommand) {
-    await mutateAsync({ reviewID: id, cmd: cmd as UpdateReviewCommand })
-    await navigate({
-      to: "/review/$reviewID",
-      params: { reviewID: String(id) },
-    })
-  }
-
   if (isLoading || !review) {
     return (
       <>
@@ -50,6 +42,14 @@ export function EditReviewPage() {
         </PageShell>
       </>
     )
+  }
+
+  const handleSubmit = async (cmd: UpdateReviewCommand) => {
+    await mutateAsync({ reviewID: id, courseID: review.course_id, cmd })
+    await navigate({
+      to: "/review/$reviewID",
+      params: { reviewID: String(id) },
+    })
   }
 
   const displayCourse = course ?? review.course

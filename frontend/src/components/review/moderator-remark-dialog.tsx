@@ -51,6 +51,7 @@ function ModeratorRemarkForm({
     try {
       await mutateAsync({
         reviewID: review.id,
+        courseID: review.course_id,
         cmd: { moderator_remark: remark },
       })
       onOpenChange(false)
