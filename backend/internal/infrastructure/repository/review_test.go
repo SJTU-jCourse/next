@@ -268,6 +268,59 @@ func TestReviewRepository_Update(t *testing.T) {
 	}
 }
 
+func TestReviewRepository_UpdateClearsScoreAndPreservesModeratorRemark(t *testing.T) {
+	db := newTestDB(t)
+	repo := repository.NewReviewRepository(db)
+	ctx := context.Background()
+
+	teacher := seedTeacher(t, db)
+	course := seedCourse(t, db, teacher.ID)
+	user := seedUser(t, db)
+	entity := seedReview(t, db, course.ID, user.ID)
+
+	if err := repo.UpdateModeratorRemark(ctx, entity.ID, "待核实"); err != nil {
+		t.Fatalf("set initial remark: %v", err)
+	}
+	r, err := repo.Get(ctx, entity.ID)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	rv := r.MakeRevision(user.ID)
+	r.ApplyUpdate(review.Update{
+		Semester: r.Semester,
+		Rating:   4,
+		Content:  r.Content,
+		Score:    "",
+		Now:      time.Now(),
+	})
+
+	// The moderator can change the remark between the author's read and write.
+	if err := repo.UpdateModeratorRemark(ctx, entity.ID, "已核实"); err != nil {
+		t.Fatalf("change remark: %v", err)
+	}
+	if err := repo.Update(ctx, r, rv); err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+
+	got, err := repo.Get(ctx, entity.ID)
+	if err != nil {
+		t.Fatalf("Get after update: %v", err)
+	}
+	if got.Rating != 4 || got.Score != "" {
+		t.Errorf("got rating %d and score %q, want rating 4 and empty score", got.Rating, got.Score)
+	}
+	if got.ModeratorRemark != "已核实" {
+		t.Errorf("moderator remark overwritten: got %q", got.ModeratorRemark)
+	}
+	revisions, err := repo.FindRevisions(ctx, entity.ID)
+	if err != nil {
+		t.Fatalf("FindRevisions: %v", err)
+	}
+	if len(revisions) != 1 || revisions[0].Rating != entity.Rating || revisions[0].Score != entity.Score {
+		t.Errorf("expected a single revision with the original rating and score, got %+v", revisions)
+	}
+}
+
 func TestReviewRepository_UpdateModeratorRemark(t *testing.T) {
 	db := newTestDB(t)
 	repo := repository.NewReviewRepository(db)
