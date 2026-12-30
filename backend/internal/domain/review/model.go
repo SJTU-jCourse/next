@@ -51,7 +51,7 @@ type Update struct {
 }
 
 func (r *Review) Validate() error {
-	if r.Rating < 0 || r.Rating > 5 {
+	if r.Rating < 1 || r.Rating > 5 {
 		return apperr.ErrInvalidRating
 	}
 	if r.Content == "" {
