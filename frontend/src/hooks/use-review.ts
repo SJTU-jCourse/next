@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  type QueryClient,
   useMutation,
   useQuery,
   useQueryClient,
@@ -63,13 +64,32 @@ export function useReviewRevisions(reviewID: number, enabled = true) {
   })
 }
 
+type ReviewTarget = { reviewID: number; courseID: number }
+
+function invalidateReviewLists(queryClient: QueryClient, courseID: number) {
+  void queryClient.invalidateQueries({ queryKey: ["reviews"] })
+  // The course detail includes my_review separately from the paginated list.
+  void queryClient.invalidateQueries({ queryKey: ["course", courseID] })
+  void queryClient.invalidateQueries({ queryKey: ["course-reviews", courseID] })
+}
+
+function invalidateCourseReviews(queryClient: QueryClient, courseID: number) {
+  invalidateReviewLists(queryClient, courseID)
+  void queryClient.invalidateQueries({ queryKey: ["courses"] })
+  void queryClient.invalidateQueries({
+    queryKey: ["course-review-filters", courseID],
+  })
+  void queryClient.invalidateQueries({
+    queryKey: ["course-review-trend", courseID],
+  })
+}
+
 export function useCreateReview() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (cmd: CreateReviewCommand) => createReview(cmd),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["reviews"] })
-      void queryClient.invalidateQueries({ queryKey: ["courses"] })
+    onSuccess: (_, cmd) => {
+      invalidateCourseReviews(queryClient, cmd.course_id)
     },
   })
 }
@@ -80,12 +100,10 @@ export function useUpdateReview() {
     mutationFn: ({
       reviewID,
       cmd,
-    }: {
-      reviewID: number
-      cmd: UpdateReviewCommand
-    }) => updateReview(reviewID, cmd),
-    onSuccess: (_, { reviewID }) => {
-      void queryClient.invalidateQueries({ queryKey: ["reviews"] })
+    }: ReviewTarget & { cmd: UpdateReviewCommand }) =>
+      updateReview(reviewID, cmd),
+    onSuccess: (_, { reviewID, courseID }) => {
+      invalidateCourseReviews(queryClient, courseID)
       void queryClient.invalidateQueries({ queryKey: ["review", reviewID] })
     },
   })
@@ -97,12 +115,10 @@ export function useUpdateReviewModeratorRemark() {
     mutationFn: ({
       reviewID,
       cmd,
-    }: {
-      reviewID: number
-      cmd: UpdateReviewModeratorRemarkCommand
-    }) => updateReviewModeratorRemark(reviewID, cmd),
-    onSuccess: (_, { reviewID }) => {
-      void queryClient.invalidateQueries({ queryKey: ["reviews"] })
+    }: ReviewTarget & { cmd: UpdateReviewModeratorRemarkCommand }) =>
+      updateReviewModeratorRemark(reviewID, cmd),
+    onSuccess: (_, { reviewID, courseID }) => {
+      invalidateReviewLists(queryClient, courseID)
       void queryClient.invalidateQueries({ queryKey: ["review", reviewID] })
     },
   })
@@ -111,10 +127,9 @@ export function useUpdateReviewModeratorRemark() {
 export function useDeleteReview() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (reviewID: number) => deleteReview(reviewID),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["reviews"] })
-      void queryClient.invalidateQueries({ queryKey: ["courses"] })
+    mutationFn: ({ reviewID }: ReviewTarget) => deleteReview(reviewID),
+    onSuccess: (_, { courseID }) => {
+      invalidateCourseReviews(queryClient, courseID)
     },
   })
 }

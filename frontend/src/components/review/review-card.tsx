@@ -88,7 +88,7 @@ export function ReviewCard({
   }
 
   async function handleDelete() {
-    await deleteReview(review.id)
+    await deleteReview({ reviewID: review.id, courseID: review.course_id })
   }
 
   function handleManageMenuOpenChange(open: boolean) {
